@@ -1,0 +1,62 @@
+MNL starts: 20 repeats per dimension, 1,000,000 periods each, 2 worker(s), epsilon_g=7.32685440255835e-06, alpha_g=7.326908085747116e-06
+d=50 repeat=02 final_regret=85.6320741370 elapsed_seconds=25.2
+d=50 repeat=01 final_regret=98.1151172670 elapsed_seconds=25.2
+d=50 repeat=04 final_regret=87.1515044845 elapsed_seconds=43.9
+d=50 repeat=03 final_regret=91.1193370660 elapsed_seconds=45.2
+d=50 repeat=05 final_regret=86.8192067583 elapsed_seconds=67.2
+d=50 repeat=06 final_regret=94.0316074734 elapsed_seconds=67.8
+d=50 repeat=07 final_regret=84.8274400544 elapsed_seconds=86.7
+d=50 repeat=08 final_regret=85.6386562510 elapsed_seconds=88.3
+d=50 repeat=09 final_regret=84.1951062951 elapsed_seconds=106.7
+d=50 repeat=10 final_regret=93.7800218609 elapsed_seconds=108.8
+d=50 repeat=11 final_regret=99.8495598422 elapsed_seconds=126.3
+d=50 repeat=12 final_regret=88.1549298752 elapsed_seconds=128.8
+d=50 repeat=13 final_regret=94.0411434575 elapsed_seconds=146.7
+d=50 repeat=14 final_regret=86.9203545780 elapsed_seconds=149.1
+d=50 repeat=15 final_regret=87.0284356217 elapsed_seconds=177.2
+d=50 repeat=16 final_regret=90.7684454147 elapsed_seconds=180.2
+d=50 repeat=17 final_regret=96.3365500786 elapsed_seconds=210.1
+d=50 repeat=18 final_regret=77.6854221418 elapsed_seconds=213.6
+d=50 repeat=19 final_regret=87.5657051850 elapsed_seconds=237.2
+d=50 repeat=20 final_regret=91.5402026631 elapsed_seconds=238.4
+d=10 repeat=01 final_regret=77.0286713728 elapsed_seconds=240.2
+d=10 repeat=02 final_regret=75.0780203692 elapsed_seconds=240.9
+d=10 repeat=03 final_regret=73.9013082964 elapsed_seconds=242.9
+d=10 repeat=04 final_regret=87.5254950196 elapsed_seconds=243.8
+d=10 repeat=05 final_regret=75.6186811005 elapsed_seconds=246.4
+d=10 repeat=06 final_regret=74.1914032307 elapsed_seconds=247.4
+d=10 repeat=07 final_regret=77.4903501514 elapsed_seconds=250.4
+d=10 repeat=08 final_regret=75.2461391055 elapsed_seconds=251.3
+d=10 repeat=09 final_regret=85.1407090643 elapsed_seconds=253.5
+d=10 repeat=10 final_regret=73.8081141030 elapsed_seconds=254.2
+d=10 repeat=11 final_regret=76.8534079370 elapsed_seconds=256.4
+d=10 repeat=12 final_regret=74.2851387574 elapsed_seconds=257.0
+d=10 repeat=13 final_regret=82.3116638445 elapsed_seconds=259.1
+d=10 repeat=14 final_regret=73.7341792861 elapsed_seconds=259.7
+d=10 repeat=15 final_regret=74.5875364008 elapsed_seconds=261.9
+d=10 repeat=16 final_regret=78.7238733271 elapsed_seconds=262.7
+d=10 repeat=17 final_regret=67.9034746681 elapsed_seconds=264.9
+d=10 repeat=18 final_regret=81.7625060397 elapsed_seconds=265.6
+d=10 repeat=19 final_regret=70.8025489518 elapsed_seconds=267.8
+d=10 repeat=20 final_regret=83.0424557197 elapsed_seconds=268.5
+d= 2 repeat=01 final_regret=44.9976191713 elapsed_seconds=269.3
+d= 2 repeat=02 final_regret=40.9720425923 elapsed_seconds=269.7
+d= 2 repeat=03 final_regret=44.7258439626 elapsed_seconds=270.5
+d= 2 repeat=04 final_regret=46.4157190095 elapsed_seconds=270.8
+d= 2 repeat=05 final_regret=49.1807249974 elapsed_seconds=271.8
+d= 2 repeat=06 final_regret=62.5437892995 elapsed_seconds=272.1
+d= 2 repeat=07 final_regret=48.9213247517 elapsed_seconds=272.9
+d= 2 repeat=08 final_regret=40.6121617646 elapsed_seconds=273.2
+d= 2 repeat=09 final_regret=39.6851702122 elapsed_seconds=274.1
+d= 2 repeat=10 final_regret=43.8712104941 elapsed_seconds=274.3
+d= 2 repeat=11 final_regret=45.0068706225 elapsed_seconds=275.2
+d= 2 repeat=12 final_regret=50.3568478960 elapsed_seconds=275.4
+d= 2 repeat=13 final_regret=60.0580162972 elapsed_seconds=276.3
+d= 2 repeat=14 final_regret=56.0734676942 elapsed_seconds=276.6
+d= 2 repeat=15 final_regret=47.4704817801 elapsed_seconds=277.4
+d= 2 repeat=16 final_regret=51.1736293489 elapsed_seconds=277.7
+d= 2 repeat=17 final_regret=42.5159737762 elapsed_seconds=278.5
+d= 2 repeat=18 final_regret=51.7298810523 elapsed_seconds=278.8
+d= 2 repeat=19 final_regret=38.5053750149 elapsed_seconds=279.9
+d= 2 repeat=20 final_regret=46.6373561756 elapsed_seconds=280.3
+MNL finished in 282.5 seconds
