@@ -58,7 +58,7 @@ def write_combined_plot(summary_path: Path, output_dir: Path) -> None:
     axis.plot(
         reference_horizons, reference_c * np.sqrt(reference_horizons),
         color="#4b4f55", linestyle=":", linewidth=1.8,
-        label=r"$C\sqrt{T}$", zorder=2,
+        label=rf"$C\sqrt{{T}}\;(C={reference_c:.2f})$", zorder=2,
     )
     axis.set_ylim(bottom=0)
     axis.legend(loc="upper left", frameon=False, handlelength=3.2)
