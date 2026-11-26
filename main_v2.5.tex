@@ -1,0 +1,1758 @@
+\documentclass[a4paper]{article}
+\usepackage[left=2.54cm, right=2.54cm, top=1.8cm, bottom=3.18cm]{geometry}
+\usepackage{amsmath, amsfonts, amssymb, amsthm, bm}
+\usepackage[cmyk]{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,citecolor=green,linkcolor=red,urlcolor=blue]{hyperref}
+\usepackage{cleveref}
+\usepackage{graphicx,caption}
+\usepackage[ruled,linesnumbered,vlined]{algorithm2e}
+\usepackage{longtable,booktabs,array,tabularx}
+\linespread{1.25}
+
+% ---------------------------------------------------------------------------
+% Theorem-like environments share one counter within each section, so that
+% Lemma 2.3 is followed by Proposition 2.4 and the reader can locate results
+% by number.  Appendix results are numbered A.1, B.2, and so on.
+% ---------------------------------------------------------------------------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Bcal}{\mathcal B}
+\newcommand{\diff}{\mathrm d}
+\newcommand{\Reg}{\operatorname{Reg}}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\FYL}{\ell^{\mathrm{FY}}}
+\newcommand{\one}{\boldsymbol{1}}
+\newcommand{\ri}{\operatorname{ri}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\step}[1]{\par\medskip\noindent\textit{#1.}\ }
+
+\newcommand{\red}[1]{\textcolor{red}{#1}}
+\newcommand{\cmt}[1]{\textcolor{blue}{[Comment: #1]}}
+
+
+\title{Multiproduct Dynamic Pricing under Contextual Perturbed Utility Demand}
+\author{Yuxiao Tan}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We consider a multiproduct dynamic pricing problem in which the seller observes an assortment, product features, and unit costs in each period and learns demand from the customer's purchase decision. Choices follow a separable perturbed utility model with known perturbations and unknown utility coefficients, including a common price sensitivity. This class contains the multinomial logit model and also covers the marginal distribution model and the marginal moment model. We characterize the optimal prices under a given parameter through a strictly concave program over choice probabilities. We then propose a pricing policy that adds random shocks to these prices and updates the parameter estimate by a projected online Newton step on a Fenchel--Young loss. This loss is convex for every perturbation in the class, whereas the negative log-likelihood need not be. The policy has expected regret $\mathcal O\bigl(\sqrt{(d+1)T}\log(1+T)\bigr)$ over $T$ periods with $d$ features, even when the market states are chosen adaptively. On a single-product instance, the prescribed shocks alone incur regret of order $\sqrt{(d+1)T}$ when $T\ge d+1$.
+\end{abstract}
+
+\noindent\textbf{Key words.} Dynamic pricing, discrete choice, perturbed utility, Fenchel--Young loss, online Newton step, regret.
+
+% ===========================================================================
+\section{Introduction}
+\label{sec:intro}
+% ===========================================================================
+
+Consider a seller who posts prices for several products and observes which product, if any, a customer buys. The seller can use these choices to learn how demand depends on product features and prices. The prices that maximize profit under the current estimate may, however, generate little information about how customers would respond to other prices. This matters when the seller must learn from the same transactions that generate its profit. The multinomial logit (MNL) model is the standard description of demand in this setting, but it imposes the independence of irrelevant alternatives, and many documented substitution patterns violate this property. In this paper we study the problem when demand is described by a perturbed utility model, which contains the MNL model as a special case.
+
+\paragraph{Problem formulation.}
+The seller has a catalog of $N$ products and faces a sequence of customers over $T$ periods. In period $t$, the seller observes the customer's assortment of at most $K$ available products and a feature vector $x_{t,i}\in\R^d$ for each available product $i$. The customer assigns systematic utility $x_{t,i}^{\top}\theta^*-\beta^*p_{t,i}$ to product $i$ at price $p_{t,i}$. The coefficient vector $\theta^*$ and the common price sensitivity $\beta^*>0$ are unknown to the seller. The customer can also leave without buying. The seller sets prices for the observed assortment and learns the coefficient vector $\theta^*$ and price sensitivity $\beta$ from the selected alternative.
+
+A perturbed utility model specifies the choice probabilities as the maximizer of expected systematic utility minus a convex penalty on the probability simplex. We take the penalty to be a sum of known functions, one for each alternative. With negative entropy, this construction yields MNL demand. Other perturbations allow the odds between two alternatives to depend on the rest of the assortment. We use the same utility coefficients across all products, so observations on different products inform a common demand estimate. We measure performance by expected cumulative profit loss relative to a seller who knows the coefficients and sets optimal prices for the same market states. The sequence of assortments and features may depend on past observations, and our analysis places no distributional assumption on it.
+
+\paragraph{Literature review.}
+In single-product pricing without features, \citet{broder2012dynamic} study learning an unknown parametric demand curve from sales. Their results illustrate the role of informative prices in determining the cost of learning. For contextual single-product pricing, \citet{javanmard2017perishability} studies learning time-varying valuations from binary sales, including a setting with adversarially chosen features. In multiproduct pricing, \citet{javanmard2020multiproduct} study MNL demand with feature-dependent price sensitivities and features sampled from a fixed distribution. \citet{perivier2022dynamic} consider adversarial contexts and combine random price shocks with a Hessian-based update of the MNL likelihood. We retain the adaptive arrival setting and study how to compute prices and learn the coefficients when the demand model is specified by a separable perturbation.
+
+The perturbed utility model (PUM) describes stochastic choice through a trade-off between expected utility and a nonlinear perturbation. In a finite discrete-choice setting, a standard formulation is
+\begin{equation*}
+    \label{eq:general_PUM}
+    \tag{PUM}
+    q(u)\in\argmax_{q\in\Delta}\{u^\top q-\Omega(q)\},
+\end{equation*}
+where $u$ denotes the vector of systematic utilities, $\Delta$ is the probability simplex, and $\Omega$ is a convex perturbation function that governs the allocation of choice probabilities \citep{fosgerau2022perturbed}. Strict convexity of the perturbation ensures uniqueness whenever a maximizer exists. Behavioral interpretations include preferences for randomization and the costs of implementing precise choices. \citet{fudenberg2015stochastic} develop revealed-preference foundations for an additive perturbed utility specification with a common separable perturbation. In demand analysis, \citet{allen2019identification} establish conditions under which average demands identify how covariates affect the desirability of goods without specifying the distribution of unobserved heterogeneity. In transportation, \citet{fosgerau2022perturbed} formulate route choice as utility-maximizing network flows subject to flow conservation. In game theory, \citet{allen2021generalization} use concave perturbed utility games to generalize quantal response equilibrium. Within multiproduct pricing, \citet{yan2022representative} use pricing experiments to learn a representative consumer's perturbation function and then optimize prices. We take the perturbation as given and estimate the utility coefficients while pricing. Examples of admissible perturbations come from the MNL model \citep{Mcfadden1974Conditional} and from the marginal distribution and marginal moment models of \citet{Natarajan2009Persistency}.
+
+% ---------------------------------------------------------------------------
+\subsection{Our contributions}
+\label{sec:contributions}
+% ---------------------------------------------------------------------------
+
+\paragraph{Dynamic pricing.}
+We give a policy for multiproduct perturbed utility demand and prove an expected regret bound of $\mathcal O(\sqrt{(d+1)T}\log(1+T))$ (Theorem \ref{thm:tighter_regret}). The seller first solves a concave program for the optimal choice probabilities under its current estimate and recovers the corresponding prices in closed form from the consumer's optimality conditions. It adds an independent shock to each price and then takes a projected online Newton step on the Fenchel--Young loss of the observed choice. The bound applies when the assortments, features, and costs can depend on past observations. The analysis requires prediction accuracy only in the directions seen by the seller and accommodates rank-deficient feature matrices.
+
+The closest pricing policy to ours is that of \citet{perivier2022dynamic}. Both policies use randomized prices and an online update with accumulated Hessians. Their MNL model allows the price coefficient to depend on features. We use a common price coefficient and allow a broader family of demand perturbations. To analyze this model, we derive the pricing problem directly from the consumer's optimality conditions and use the convex losses of \citet{blondel2020learning} in the online Newton framework of \citet{hazan2007logarithmic}. Curvature of the pricing problem controls the sensitivity of optimal prices to the demand estimate. Curvature of the estimation loss controls the squared utility prediction errors in the observed directions.
+
+\paragraph{Fenchel--Young estimation for perturbed utility demand.}
+The estimation loss is the Fenchel--Young loss built from the value function of the consumer's problem. For every perturbation satisfying our regularity assumption, this loss is convex in the parameter, its gradient is the residual between the predicted and the observed choice, and its Hessian does not depend on the observed choice (Proposition \ref{prop:FYE}). Both quantities follow from one solution of the consumer's problem at the current estimate. With negative entropy the loss is the MNL negative log-likelihood. For a general perturbation the negative log-likelihood need not be convex, whereas the Fenchel--Young loss always is. Its Hessian is sandwiched between two multiples of the design matrix of the posted prices (Proposition \ref{prop:FY_grad_Hesse}), and this property drives the online Newton analysis.
+
+\paragraph{Structural results for perturbed utility pricing.}
+Under a boundary condition on the perturbations, the consumer's choice probabilities are unique and interior, which yields a closed-form map from probability vectors to prices. Under a concavity condition in probability coordinates, the pricing problem has a unique optimal price for every parameter, the optimal probability vector lies at a uniform distance from the boundary of the simplex, and the optimal markup of each product has an explicit expression in the optimal probabilities (Proposition \ref{prop:revenue_max}). Under an additional local curvature condition, the optimal price is Lipschitz in the parameter in the feature-weighted norm that the regret analysis requires. We verify all conditions for the MNL model, for the marginal distribution model with exponential, Gumbel, logistic, or normal marginals, and for the marginal moment model (Appendix \ref{app:examples}).
+
+\paragraph{The role of price variation.}
+The update controls errors in utility predictions at posted prices. Accurate utility predictions at those prices can coexist with large errors in the underlying coefficients. With a single product and a fixed feature vector, for example, repeating one price reveals information about only one linear combination of the coefficients. Our shocks add a conditional variance term that controls the error in the price coefficient, and this control also bounds the feature prediction errors relevant to pricing. On a single-product instance that satisfies all of our assumptions, the expected cost of the shocks is at least $\sqrt{(d+1)T}/121$ for $T\ge d+1$, even if the seller knows the true coefficients and uses them to compute its baseline prices (Theorem \ref{thm:shock_cost}). Hence the $\sqrt T$ dependence in Theorem \ref{thm:tighter_regret} is not an artifact of the estimation analysis.
+
+\paragraph{Notation.}
+For a positive integer $n$, let $[n]=\{1,\ldots,n\}$, and put $m=d+1$ for the dimension of the parameter vector. Vectors are columns, $\|\cdot\|_2$ denotes the Euclidean norm of a vector and the spectral norm of a matrix, $\|z\|_H^2=z^\top Hz$ for $H\succ0$, and $\preceq$ is the positive semidefinite order. The symbol $\one$ is the vector of ones of the appropriate dimension, $e_i$ is the $i$th unit vector, $\mathbb I\{\cdot\}$ is the indicator function, $\ri(\cdot)$ is the relative interior, $\diag(\cdot)$ is the diagonal matrix built from a vector, $\tr(\cdot)$ is the trace, and $\sigma(\cdot)$ is the $\sigma$-field generated by its arguments. Vectors indexed by the alternatives $0,1,\ldots,k_t$ list the outside option first. Appendix \ref{app:notation} collects the notation and the constants of the analysis.
+
+% ===========================================================================
+\section{Multiproduct dynamic pricing}
+\label{sec:pricing}
+% ===========================================================================
+
+% ---------------------------------------------------------------------------
+\subsection{Model setting and preliminaries}
+\label{sec:settings}
+% ---------------------------------------------------------------------------
+
+Let $\mathcal I=[N]$ be the catalog and $\mathcal S_t\subseteq\mathcal I$ the nonempty assortment in period $t$. We write $k_t=|\mathcal S_t|$ and index its products locally by $i\in[k_t]$. Alternative 0 is the outside option, whose utility and price are normalized to zero. The rows of $X_t\in\R^{k_t\times d}$ are the feature vectors $x_{t,i}^{\top}$. Each catalog product and the outside option have a fixed perturbation function $V_j:[0,1]\to\R$. 
+%We use $V_{t,i}$ for the perturbation of local alternative $i$, with $V_{t,0}=V_0$.
+The sequence of decisions and observations in period $t$ is as follows.
+\begin{enumerate}
+    \item The seller observes the market state $(\mathcal S_t,X_t,c_t)$ and posts a price vector $p_t\in\R^{k_t}$.
+    \item The customer observes the prices and selects $Y_t\in\{0,1,\ldots,k_t\}$ according to the choice probabilities $q_t(u_t(p_t;\eta^*))$ defined in \eqref{eq:choice} below.
+    \item The seller observes only $Y_t$. If $Y_t=i\ge1$, the seller earns $p_{i}$. If $Y_t=0$, the profit is zero.
+\end{enumerate}
+
+\paragraph{Utilities and choice probabilities.}
+For any parameter $\eta=(\theta^\top,\beta)^\top$ with $\theta\in\R^d$ and $\beta>0$, and any price vector $p\in\R^{k_t}$, define
+\begin{equation}
+    u_{t,i}(p;\eta)=x_{t,i}^\top\theta-\beta p_i\quad(i\in[k_t]),\qquad u_{t,0}(p;\eta)=0.
+    \label{eq:utility}
+\end{equation}
+The true parameter is $\eta^*=(\theta^{*\top},\beta^*)^\top$. For $\Delta_k=\{q\in\R_+^{k+1}:\one^\top q=1\}$, the choice probability is given by
+\begin{equation}
+q_t(u)\in\argmax_{q\in\Delta_{k_t}}
+    \left\{u^\top q-\sum_{i=0}^{k_t}V_{i}(q_i)\right\},
+    \label{eq:choice}
+\end{equation}
+and the value function of the consumer's problem is
+\begin{equation}
+    h_t(u)=\max_{q\in\Delta_{k_t}}
+    \left\{u^\top q-\sum_{i=0}^{k_t}V_{i}(q_i)\right\}.
+    \label{eq:welfare}
+\end{equation}
+Note that, when $V_j(z)=z\log z$ with $V_j(0)=0$, equation \eqref{eq:choice} gives $q_{t,i}(u)=\exp(u_i)/\sum_{j=0}^{k_t}\exp(u_j)$, which is the MNL choice model \citep{Mcfadden1974Conditional}. The expected one-period revenue under parameter $\eta$ is
+\begin{equation}
+R_t(p;\eta)=\sum_{i=1}^{k_t}p_iq_{t,i}(u_t(p;\eta)).
+    \label{eq:revenue}
+\end{equation}
+For the posted prices, let $\widetilde X_t\in\R^{(k_t+1)\times m}$ be the matrix whose row $i$ is $\widetilde x_{t,i}^{\top}=(x_{t,i}^{\top},-p_{t,i})$ for $i\ge1$, with $\widetilde x_{t,0}=0$. Thus $u_t(p_t;\eta)=\widetilde X_t\eta$ for every $\eta$, and the zero row encodes $u_{t,0}=0$.
+
+\paragraph{Information.}
+Let $\mathcal F_t$ be the $\sigma$-field generated by the market states, posted prices, and choices through period $t$, and take $\mathcal F_0$ to be trivial. We distinguish the information before and after the current prices are posted by setting
+\begin{equation}
+    \mathcal H_t=\sigma(\mathcal F_{t-1},\mathcal S_t,X_t),
+    \qquad \mathcal G_t=\sigma(\mathcal H_t,p_t),
+\label{eq:filtration}
+\end{equation}
+so that $\mathcal F_{t-1}\subseteq\mathcal H_t\subseteq\mathcal G_t\subseteq\mathcal F_t$. The market state may be chosen as a function of past observations. The conditional distribution of $Y_t$ given $\mathcal G_t$ is the choice distribution \eqref{eq:choice} at $u_t(p_t;\eta^*)$, and the conditional expected revenue under the posted price is $\E[p_{t,Y_t}\mathbb I\{Y_t\ge1\}\mid\mathcal G_t]=R_t(p_t;\eta^*)$.
+
+\paragraph{Market and choice assumptions.}
+We first bound the market states and the unknown parameter. A positive lower bound on $\beta^*$ ensures that a higher price reduces utility for every product.
+
+\begin{assumption}[Market states]
+\label{ass:market}
+There is a constant $K\le N$ such that $1\le k_t\le K$, and $\|x_{t,i}\|_2\le1$ for all $t$ and $i\in[k_t]$.
+\end{assumption}
+
+\begin{assumption}[Parameter set]
+\label{ass:param}
+The true parameter $\eta^*$ belongs to a known compact convex set
+\begin{equation}
+   \Bcal=\{(\theta^\top,\beta)^\top:\|\theta\|_2\le W_\theta,\
+             0<\underline\beta\le\beta\le\overline\beta\}.
+   \label{eq:param-set}
+\end{equation}
+We denote its Euclidean diameter by $D_{\Bcal}$.
+\end{assumption}
+
+\begin{assumption}[Perturbation functions]
+\label{ass:legendre}
+For each $j\in\mathcal I\cup\{0\}$, $V_j$ is continuous on $[0,1]$ and twice continuously differentiable on $(0,1)$. On $(0,1)$, $V_j''>0$ and $V_j''$ is locally Lipschitz, that is, Lipschitz on every compact subinterval of $(0,1)$. In addition,
+\begin{equation}
+    \lim_{z\downarrow0}V_j'(z)=-\infty.
+    \label{eq:legendre}
+\end{equation}
+\end{assumption}
+
+Strict convexity of the perturbation gives a unique choice vector. The boundary condition \eqref{eq:legendre} is an Inada-type condition. It implies that every alternative has a positive choice probability at finite utilities. Indeed, if an alternative received zero probability, moving a small amount of probability to it from a positive coordinate would improve the objective in \eqref{eq:choice}. Appendix \ref{app:interior} gives the argument.
+
+\begin{lemma}[Interior choice probabilities]
+    \label{lemma:interior}
+    Under Assumption \ref{ass:legendre}, the maximizer in \eqref{eq:choice} is unique and lies in $\ri(\Delta_{k_t})$ for every $u\in\R^{k_t+1}$.
+\end{lemma}
+
+\paragraph{Optimal prices for a given parameter.}
+To characterize the best price vector, fix $t$ and suppress its index. By Lemma \ref{lemma:interior}, the first-order conditions for the customer's problem hold with equality,
+\begin{equation}
+    u_i-V_i'(q_i)-\lambda=0\quad(i=0,\ldots,k), \qquad \one^\top q=1.
+    \label{eq:choice-kkt}
+\end{equation}
+The equation for the outside option gives $\lambda=-V_0'(q_0)$. Consequently, every $q\in\ri(\Delta_k)$ can be implemented at the unique prices
+\begin{equation}
+    p_i(q;\eta)=\dfrac{x_i^\top\theta-V_i'(q_i)+V_0'(q_0)}{\beta},\qquad i\in[k].
+    \label{eq:price-recovery}
+\end{equation}
+Conversely, every finite price vector gives an interior choice vector. Substituting \eqref{eq:price-recovery} into \eqref{eq:revenue} and multiplying by $\beta$ yields the reduced profit
+\begin{equation}
+    \begin{split}
+        F_t(q;b_t)&=\beta R_t(p(q;\eta);\eta)=b_t^\top q-\sum_{i=1}^{k_t}q_iV_{t,i}'(q_i)+(1-q_0)V_0'(q_0),\\
+        b_t&=\binom{0}{X_t\theta-\beta c_t},
+    \end{split}
+    \label{eq:reduced-revenue}
+\end{equation}
+which is defined on $\ri(\Delta_{k_t})$. The maximum profit can therefore be found by maximizing $F_t$ over $\ri(\Delta_{k_t})$. We impose two conditions on the nonlinear terms of \eqref{eq:reduced-revenue}.
+
+\begin{assumption}[Profit concavity]
+\label{ass:concavity}
+For $z\in(0,1)$, the function $\phi_j(z)=zV_j'(z)$ is strictly convex for each $j\in\mathcal I$, and $\phi_0(z)=zV_0'(1-z)$ is strictly concave.
+\end{assumption}
+
+\begin{assumption}[Local profit curvature]
+\label{ass:curvature}
+Let $A_j(z)=V_j'(z)+zV_j''(z)$ for $j\in\mathcal I$, and let $A_0(z)=V_0'(z)-(1-z)V_0''(z)$, so that $A_j=\phi_j'$ and $A_0(z)=\phi_0'(1-z)$. For every compact interval $I\subset(0,1)$ there is $\kappa_R(I)>0$ such that, for all $j\in\mathcal I\cup\{0\}$ and $z,z'\in I$,
+\begin{equation}
+   [A_j(z)-A_j(z')](z-z')\ge\kappa_R(I)|z-z'|^2.
+   \label{eq:curvature}
+\end{equation}
+\end{assumption}
+
+Assumption \ref{ass:concavity} makes $F_t$ strictly concave, because the nonlinear part of \eqref{eq:reduced-revenue} equals $-\sum_{i=1}^{k_t}\phi_{t,i}(q_i)+\phi_0(1-q_0)$. The stronger condition in Assumption \ref{ass:curvature} provides quantitative control of the optimal shares when $b_t$ changes, and it is used to establish the stability of the optimal price with respect to the parameter. Appendix \ref{app:examples} verifies these conditions and Assumption \ref{ass:legendre} for the MNL model, for marginal distribution models with exponential, Gumbel, logistic, or normal marginals, and for the marginal moment model. Assumptions \ref{ass:market} and \ref{ass:param} concern the market and the parameter set and must be imposed separately for each model.
+
+\begin{proposition}[Optimal probabilities and prices]
+\label{prop:revenue_max}
+Let Assumptions \ref{ass:market}--\ref{ass:concavity} hold. There is a constant $\varepsilon_g\in(0,1/4)$, depending only on $K$, $W_\theta$, $\overline\beta$, $C$, and the perturbations, such that for every period $t$ and every $\eta\in\Bcal$, the reduced profit $F_t(\cdot;b_t)$ has a unique maximizer $\widehat q_t(\eta)$ on $\ri(\Delta_{k_t})$, and every coordinate of this maximizer lies in $I_g=[\varepsilon_g,1-\varepsilon_g]$. The price vector $P_t(\eta)$ obtained from $\widehat q_t(\eta)$ through \eqref{eq:price-recovery} is the unique maximizer of $R_t(\cdot;\eta)$ on $\R^{k_t}$. Writing $\widehat q=\widehat q_t(\eta)$, the optimal markups are
+\begin{equation}
+     [P_t(\eta)]_i-c_{t,i}
+     =\frac{\widehat q_i V_{t,i}''(\widehat q_i)+(1-\widehat q_0)V_0''(\widehat q_0)}{\beta},\qquad i\in[k_t].
+     \label{eq:markup}
+\end{equation}
+\end{proposition}
+
+Existence and the interior margin use only Assumptions \ref{ass:market}--\ref{ass:legendre}, and uniqueness follows from Assumption \ref{ass:concavity}. The proof is given in Appendix \ref{app:revenue_max}. We refer to $P_t(\eta)$ as the greedy price under $\eta$. For the MNL model, substituting $V_j''(z)=1/z$ into \eqref{eq:markup} gives the common markup $1/(\beta\widehat q_0)$. Other perturbations can give different markups across products even with the same price sensitivity.
+
+The uniform interior bound also yields a common lower bound on the optimal markups. Let $m_{2,g}$ and $M_{2,g}$ be the minimum and the maximum of $V_j''$ on $I_g$ over all alternatives $j\in\mathcal I\cup\{0\}$, and let $M_{1,g}$ be the corresponding maximum of $|V_j'|$. These quantities are finite and $m_{2,g}>0$ because $I_g$ is a compact subset of $(0,1)$ and the catalog is finite. Define
+\begin{equation}
+     \alpha_g=\frac{2\varepsilon_g m_{2,g}}{\overline\beta},
+     \qquad p_g=\frac{W_\theta+2M_{1,g}}{\underline\beta},
+     \qquad p_{\max}=p_g+\alpha_g,
+     \qquad U_{\max}=W_\theta+\overline\beta p_{\max}.
+     \label{eq:price-constants}
+\end{equation}
+Lemma \ref{lemma:price_utility_bound} uses \eqref{eq:markup} and \eqref{eq:price-recovery} to give $c_{t,i}+\alpha_g\le[P_t(\eta)]_i\le p_g$. Thus price shocks of magnitude at most $\alpha_g$ keep every price between its unit cost and $p_{\max}$, and all utilities at such prices are bounded by $U_{\max}$ in absolute value.
+
+\paragraph{Pricing policy and benchmark.}
+A nonanticipating policy $\pi$ chooses $p_t$ from the information in $\mathcal H_t$ and its own randomization before $Y_t$ is observed. We compare it with the myopic prices $p_t^*=P_t(\eta^*)$ on the same realized market states. Its expected cumulative regret is
+\begin{equation}
+    \Reg_\pi(T)=\E_\pi\!\left[\sum_{t=1}^T
+             \bigl(R_t(p_t^*;\eta^*)-R_t(p_t;\eta^*)\bigr)\right].
+    \label{eq:regret}
+\end{equation}
+The expectation includes the choice feedback and the policy's price shocks, as well as any randomness in the market states. We write $\Reg(T)$ when the policy is clear.
+
+% ---------------------------------------------------------------------------
+\subsection{Dynamic pricing policy}
+\label{sec:algorithm}
+% ---------------------------------------------------------------------------
+
+We maintain an estimate $\eta_t\in\Bcal$ and use it to compute the prices that would be optimal if that estimate were correct. We perturb these prices to learn the price sensitivity. After each customer choice, we update $\eta_t$ by a projected online Newton step. We first describe the loss and the update.
+
+\paragraph{Parameter update.}
+Given the choice $Y_t$, let $e_{Y_t}$ be its unit vector. We use the Fenchel--Young loss associated with the value function \eqref{eq:welfare} \citep{blondel2020learning}. Up to an additive term independent of $\eta$, it is
+\begin{equation}
+   \FYL_t(\eta)=h_t(\widetilde X_t\eta)-e_{Y_t}^\top\widetilde X_t\eta,\qquad\eta\in\R^m,
+   \label{eq:fy}
+\end{equation}
+where $\widetilde X_t$ is formed at the posted prices. The omitted term is $\sum_{j=0}^{k_t}V_{t,j}((e_{Y_t})_j)$, which cancels from all loss differences. With negative entropy, the loss is the MNL negative log-likelihood. The next proposition supplies the derivatives needed by the update and shows that the loss is convex for every perturbation in our class. The proof is given in Appendix \ref{app:interior}.
+
+\begin{proposition}[Derivatives of the value function and of the FY loss]
+    \label{prop:FYE}
+    Let Assumption \ref{ass:legendre} hold. The value function $h_t$ is convex and continuously differentiable with $\nabla h_t(u)=q_t(u)$, the choice map $u\mapsto q_t(u)$ is continuously differentiable, and at fixed posted prices, writing $u=\widetilde X_t\eta$,
+    \[
+        \nabla_\eta \FYL_t(\eta)=\widetilde X_t^\top (q_t(u)-e_{Y_t}),
+        \qquad
+        \nabla^2_\eta \FYL_t(\eta)=\widetilde X_t^\top J(u)\widetilde X_t,
+    \]
+    where
+    \[
+        J(u)=\nabla_u q_t(u)=\diag(v)-\dfrac{vv^\top }{\one^\top v},
+        \qquad v_i=\dfrac1{V_{t,i}''(q_{t,i}(u))},\quad i=0,\ldots,k_t.
+    \]
+    In particular, $\FYL_t$ is convex in $\eta$.
+\end{proposition}
+
+The gradient of the loss at $\eta_t$ is the choice residual mapped back into parameter space,
+\[
+   g_t=\nabla_\eta\FYL_t(\eta_t)
+      =\widetilde X_t^\top\bigl(q_t(\widetilde X_t\eta_t)-e_{Y_t}\bigr),
+\]
+and the Hessian $Q_t=\nabla_\eta^2\FYL_t(\eta_t)$ is determined by the market state, the posted prices, and $\eta_t$ before $Y_t$ is observed. One evaluation of the choice map at $\widetilde X_t\eta_t$ supplies both quantities. For general perturbations, the gradient of the negative log-likelihood $-\log q_{t,Y_t}(\widetilde X_t\eta)$ at $u=\widetilde X_t\eta$ is $-\widetilde X_t^\top J(u)e_{Y_t}/q_{t,Y_t}(u)$, and this loss need not be convex in $\eta$. The residual form of the Fenchel--Young gradient gives a direct way to bound the gradient in the observed directions, and convexity holds without further conditions. This is the reason we estimate $\eta^*$ with the Fenchel--Young loss rather than with the likelihood.
+
+The step size uses two bounds on the curvature of \eqref{eq:fy}. At prices in $[0,p_{\max}]^{k_t}$, all utility coordinates are bounded in magnitude by $U_{\max}$. Let $q^S$ denote the choice map \eqref{eq:choice} of an assortment $S$ with $|S|=k$, defined for $u\in\R^{k+1}$, and let $\mathcal U_S=\{u\in\R^{k+1}:u_0=0,\ |u_i|\le U_{\max}\ (i\in[k])\}$ be the box of bounded utilities. Define
+\begin{equation}
+    \varepsilon_a=\min_{\varnothing\ne S\subseteq\mathcal I,\ |S|\le K}\ \ \min_{u\in\mathcal U_S}\ \ \min_{0\le i\le|S|} q^S_i(u).
+    \label{eq:eps_a}
+\end{equation}
+Lemma \ref{lemma:eps_a} uses continuity, positivity, and the finite set of assortments to show that $\varepsilon_a\in(0,1/2]$, so that all choice shares generated by prices in $[0,p_{\max}]^{k_t}$ and parameters in $\Bcal$ lie in the common interval $I_a=[\varepsilon_a,1-\varepsilon_a]\subset(0,1)$. Let $v_{\min}$ and $v_{\max}$ be the minimum and maximum of $1/V_j''(z)$ over $j\in\mathcal I\cup\{0\}$ and $z\in I_a$, and set
+\begin{equation}
+    \kappa_-=\frac{v_{\min}^2}{(K+1)v_{\max}},
+    \qquad \kappa_+=v_{\max},
+    \qquad \mu=\frac{\kappa_-}{2\kappa_+}.
+    \label{eq:kappa-constants}
+\end{equation}
+Proposition \ref{prop:FY_grad_Hesse} below explains how these constants bound the loss Hessian relative to the design matrix.
+
+For a regularizer $\lambda_0>0$, we form $H_0=\lambda_0 I_m$ and $H_t=H_{t-1}+Q_t$. We then update by
+\begin{equation}
+    \eta_{t+1}
+    =\Pi_{\Bcal}^{H_t}\bigl(\eta_t-\mu^{-1}H_t^{-1}g_t\bigr),
+    \qquad
+    \Pi_{\Bcal}^{H}(z)=\argmin_{\eta\in\Bcal}\|\eta-z\|_H^2 .
+    \label{eq:update}
+\end{equation}
+Convexity of the loss gives $Q_t\succeq0$, so the regularization makes $H_t$ positive definite. The projection maintains the bounds on the coefficients, including the positive lower bound on the price sensitivity.
+
+\paragraph{Prices and exploration.}
+With $\eta_t=(\theta_t^\top,\beta_t)^\top$, let $\widehat p_t=P_t(\eta_t)$. We obtain this vector by maximizing \eqref{eq:reduced-revenue} with $b_t=(0,(X_t\theta_t-\beta_tc_t)^\top)^\top$ and applying \eqref{eq:price-recovery}. Proposition \ref{prop:revenue_max} permits us to impose $q_i\ge\varepsilon$ for all $i=0,\ldots,k_t$, with any fixed $0<\varepsilon\le\varepsilon_g$. This gives a compact feasible set and preserves the exact optimizer.
+
+The seller posts $p_t=\widehat p_t+\Delta p_t$. The shock in each coordinate is drawn independently with equal probabilities for its two signs, conditional on $\mathcal H_t$,
+\begin{equation}
+    \Delta p_{t,i}=\delta_t\xi_{t,i},\qquad
+    \xi_{t,i}\in\{-1,1\},\qquad
+    \delta_t=\alpha_g\min\{1,(m/t)^{1/4}\}.
+    \label{eq:shock}
+\end{equation}
+The shock is zero-mean, so it does not bias the pricing rule in expectation. The cap $\alpha_g$ ensures that every posted price is at least its unit cost and at most $p_{\max}$ (Lemma \ref{lemma:price_utility_bound}). The factor $t^{-1/4}$ makes the shock variance decrease as $t^{-1/2}$ after the first $m$ periods, so that $\sum_{t\le T}\delta_t^2\le2\alpha_g^2\sqrt{mT}$ while $1/\delta_T^2=\alpha_g^{-2}\max\{1,\sqrt{T/m}\}$. Section \ref{sec:sketch} shows how both quantities enter the regret bound. The pseudo code of the policy is given in Algorithm \ref{alg:main}.
+
+\begin{algorithm}[htb]
+\caption{Online Newton pricing under perturbed utility demand}
+\label{alg:main}
+\KwIn{Initial parameter $\eta_1\in \Bcal$, regularizer $\lambda_0>0$, truncation level $\varepsilon\in(0,\varepsilon_g]$, and the constants $\alpha_g$ in \eqref{eq:price-constants} and $\mu$ in \eqref{eq:kappa-constants}. Set $H_0=\lambda_0 I_m$.}
+\KwOut{A sequence of posted prices $\{p_t\}_{t=1}^T$.}
+\For{$t=1,\cdots,T$}{
+    Observe $(\mathcal S_t,X_t,c_t)$ and form $b_t=\binom{0}{X_t\theta_t-\beta_tc_t}$ from $\eta_t$\;
+    Compute the maximizer $\widehat{q}_t$ of $F_t(q;b_t)$ over $\{q\in\Delta_{k_t}:q_i\ge\varepsilon,\ 0\le i\le k_t\}$\;
+    Recover $\widehat{p}_t=P_t(\eta_t)$ from $\widehat{q}_t$ through \eqref{eq:price-recovery}\;
+    \For{$j=1,\cdots,k_t$}{
+        \tcp{Exploration: random price shocks}
+        Sample $\xi_{t,j}\in\{-1,1\}$ with equal probabilities, independently of $\mathcal H_t$ and of the other current signs\;
+        $p_{t,j} \leftarrow \widehat{p}_{t,j}+\delta_t \xi_{t,j}$ with $\delta_t=\alpha_g\min\{1,(m/t)^{1/4}\}$\;
+    }
+    Post $p_t$ and observe the choice $Y_t \in \{0,1,\cdots,k_t\}$\;
+    \tcp{Estimation: projected online Newton step}
+    Form $\widetilde X_t$ at the posted prices and evaluate $g_t$ and $Q_t$ from \eqref{eq:fy}\;
+    $H_t \leftarrow H_{t-1}+Q_t$ and $\eta_{t+1} \leftarrow \Pi^{H_t}_{\Bcal}\bigl(\eta_t-\mu^{-1}H_t^{-1}g_t\bigr)$\;
+}
+\end{algorithm}
+
+\paragraph{Computation.}
+The pricing step in Line 2 solves a strictly concave maximization problem in $k_t+1$ probabilities. The gradient components on the truncated simplex are $b_{t,i}-A_i(q_i)$ for $i\in[k_t]$ and $-A_0(q_0)$ for the outside option. Assumption \ref{ass:legendre} makes this gradient Lipschitz on the truncated simplex, so projected gradient ascent is one way to solve the inner problem. After observing the choice, one evaluation of the choice map at $\widetilde X_t\eta_t$ supplies the quantities needed for both derivatives of the loss. The update then requires one positive definite linear solve in dimension $m$ and one projection onto $\Bcal$ in the $H_t$ metric, which is a convex quadratic program over the set \eqref{eq:param-set}. The bound below assumes that the reduced pricing problem in Line 2 is solved exactly, so that $\widehat p_t=P_t(\eta_t)$.
+
+\paragraph{Relation to the online Newton step.}
+The update \eqref{eq:update} follows the online Newton approach of \citet{hazan2007logarithmic}. The metric $H_t$ accumulates the actual loss Hessians rather than outer products of gradients, and the step uses the curvature parameter $\mu$ of \eqref{eq:kappa-constants}. The constants $\kappa_-$ and $\kappa_+$ sandwich the Hessian of $\FYL_t$ between multiples of the design matrix $G_t=\widetilde X_t^\top\widetilde X_t$ (Proposition \ref{prop:FY_grad_Hesse}). The same design matrix controls the squared gradient of the loss, and this relation is what the online Newton analysis in Appendix \ref{app:prediction_error} uses. The algorithm has three free inputs, namely $\eta_1$, $\lambda_0$, and $\varepsilon$. The shock scale $\alpha_g$ and the curvature parameter $\mu$ are determined by the model primitives through $\varepsilon_g$ and $\varepsilon_a$.
+
+We are ready to state our regret bound.
+
+\begin{theorem}[Expected regret]
+    \label{thm:tighter_regret}
+    Under Assumptions \ref{ass:market}--\ref{ass:curvature}, run Algorithm \ref{alg:main} with exact greedy prices and a fixed regularizer $\lambda_0>0$. There is a constant $C_R<\infty$, depending only on $K$, $C$, $W_\theta$, $\underline\beta$, $\overline\beta$, the perturbations, and $\lambda_0$, such that
+    \[
+        \Reg(T)\le C_R\sqrt{mT}\log(1+T)
+        \qquad (d,T\ge1),
+    \]
+    where $m=d+1$.
+\end{theorem}
+
+Appendix \ref{app:thm_proof} gives the explicit bound \eqref{eq:explicit-regret} and an explicit expression for $C_R$. The dependence on $d$ and $T$ is uniform once the perturbations and the bounds $K$, $C$, $W_\theta$, $\underline\beta$, $\overline\beta$ are fixed. The bound holds for arbitrary sequences of market states satisfying Assumption \ref{ass:market}, and it does not require the feature matrices $X_t$ to be nonsingular or well conditioned. The price and loss curvature constants enter the policy through $\alpha_g$ and $\mu$, and enter the guarantee through $C_R$.
+
+% ---------------------------------------------------------------------------
+\subsection{High-level ideas and sketch of the proof}
+\label{sec:sketch}
+% ---------------------------------------------------------------------------
+
+We decompose regret into the cost of perturbing prices and the cost of computing greedy prices under an estimated demand model. The first depends directly on the magnitude of the price shocks. The second depends on how the errors in $\theta_t$ and $\beta_t$ affect the greedy prices. Write $a_{t,i}=x_{t,i}^{\top}(\theta_t-\theta^*)$ and $\Delta\beta_t=\beta_t-\beta^*$. The technical details are presented in Appendices \ref{app:structure} and \ref{app:upper_bound}.
+
+\begin{lemma}[Regret decomposition]
+\label{lemma:decomposition}
+Under the conditions of Theorem \ref{thm:tighter_regret}, there exist constants $C_1,C_2>0$ that depend only on the bounds in Assumptions \ref{ass:market} and \ref{ass:param} and on the perturbation functions, such that
+\begin{equation}
+\begin{split}
+    \Reg(T)\le{}&
+     \frac{C_1C_2}{2}\E\!\left[\sum_{t=1}^T
+         \left(\sum_{i=1}^{k_t}a_{t,i}^2+k_t(\Delta\beta_t)^2\right)\right]
+    +\frac{C_1}{2}\E\!\left[\sum_{t=1}^T\|\Delta p_t\|_2^2\right].
+\end{split}
+\label{eq:reg_decompose}
+\end{equation}
+\end{lemma}
+
+The profit gradient vanishes at $p_t^*$. Uniform smoothness of the profit in the price thus bounds the one-period regret by $C_1\|p_t-p_t^*\|_2^2/2$. The conditional mean-zero shock splits this squared distance into the greedy-price error and the shock variance. To bound the greedy-price error, we use Assumption \ref{ass:curvature} to control how the optimal choice probabilities change with $b_t$, and then apply \eqref{eq:price-recovery}. Lemmas \ref{lemma: R_Lipschitz}--\ref{lemma:P_Lipschitz} provide these two estimates in Appendix \ref{app:decomposition}. Note that \eqref{eq:reg_decompose} does not require the global convergence of the estimates to the true parameter. We only need the estimates to converge sufficiently fast in the directions given by the features seen throughout the $T$ periods.
+
+The shock term already has the desired order because $\|\Delta p_t\|_2^2=k_t\delta_t^2$ and $\sum_{t=1}^T\delta_t^2\le2\alpha_g^2\sqrt{mT}$. For the estimation term, the observed feedback first gives information about the \emph{combined} utility error at the posted prices. Let $d_t=\eta_t-\eta^*$ and $G_t=\widetilde X_t^\top\widetilde X_t=\sum_{i=1}^{k_t}\widetilde x_{t,i}\widetilde x_{t,i}^\top$, and define
+\begin{equation}
+     Z_T=\sum_{t=1}^T d_t^\top G_td_t
+         =\sum_{t=1}^T\sum_{i=1}^{k_t}(a_{t,i}-p_{t,i}\Delta\beta_t)^2.
+     \label{eq:ZT}
+\end{equation}
+
+\begin{lemma}[Cumulative utility prediction error]
+\label{lemma:ZT_est}
+Suppose Assumptions \ref{ass:market}--\ref{ass:concavity} hold and the seller uses the update \eqref{eq:update} with a fixed $\eta_1\in\Bcal$. For any nonanticipating prices in $[0,p_{\max}]^{k_t}$, there is a constant $C_P<\infty$, depending only on $K$, $C$, $W_\theta$, $\underline\beta$, $\overline\beta$, the perturbations, and $\lambda_0$, such that
+\[
+    \E[Z_T]\le C_P\bigl(1+m\log(1+T/m)\bigr).
+\]
+For fixed $T$ and any $\delta\in(0,1)$, we also have
+\[
+    Z_T\le C_P\bigl(1+m\log(1+T/m)+\log(1/\delta)\bigr)
+    \quad\text{with probability at least }1-\delta.
+\]
+\end{lemma}
+
+The prediction bound alone is insufficient for Lemma \ref{lemma:decomposition}. At a deterministic greedy price, $a_{t,i}$ and $\widehat p_{t,i}\Delta\beta_t$ can cancel in \eqref{eq:ZT}, even when both are large. The price shocks remove this ambiguity in the conditional second moment,
+\begin{equation}
+   \E\bigl[(a_{t,i}-p_{t,i}\Delta\beta_t)^2\mid\mathcal H_t\bigr]
+      =(a_{t,i}-\widehat p_{t,i}\Delta\beta_t)^2
+         +\delta_t^2(\Delta\beta_t)^2 .
+   \label{eq:exploration-identity}
+\end{equation}
+Since $\delta_t\ge\delta_T$, summing \eqref{eq:exploration-identity} bounds $\E[\sum_t k_t(\Delta\beta_t)^2]$ by $\E[Z_T]/\delta_T^2$. Adding back the term $\widehat p_{t,i}\Delta\beta_t$ then controls the feature errors because $0\le\widehat p_{t,i}\le p_g$. For $T\ge m$, the factor $\delta_T^{-2}$ grows as $\sqrt{T/m}$. Multiplying this factor by the bound on $\E[Z_T]$ gives the $\sqrt{mT}\log(1+T)$ order of the estimation term. Appendix \ref{app:thm_proof} treats both $T\ge m$ and $T<m$ and completes the proof.
+
+To see why the update gives Lemma \ref{lemma:ZT_est}, consider the signed cumulative loss difference
+\[
+    L_T=\sum_{t=1}^T\bigl(\FYL_t(\eta_t)-\FYL_t(\eta^*)\bigr).
+\]
+The upper bound on $L_T$ follows the analysis of the online Newton step in \citet{hazan2007logarithmic}, but it relies on the specific structure of the gradient and Hessian of the Fenchel--Young loss. The following loss bounds supply the curvature needed in that argument.
+
+\begin{proposition}[Loss curvature in the observed directions]
+    \label{prop:FY_grad_Hesse}
+    Under Assumptions \ref{ass:market}--\ref{ass:concavity}, suppose $p_t\in[0,p_{\max}]^{k_t}$. For every $\eta\in\Bcal$, with $g=\nabla_\eta\FYL_t(\eta)$, we have
+    \[
+     \kappa_-G_t\preceq\nabla_\eta^2\FYL_t(\eta)\preceq\kappa_+G_t,
+     \qquad gg^\top\preceq2G_t,
+     \qquad \|g\|_2^2\le2K(1+p_{\max}^2).
+    \]
+\end{proposition}
+
+In utility coordinates, the loss Hessian is the Jacobian of the choice map, whose quadratic form is a weighted variance. The outside utility has a zero design row. In the variance formula, the terms comparing each product with the outside option therefore control the squared utility prediction errors of the products. This gives the lower bound in Proposition \ref{prop:FY_grad_Hesse}, which plays the role of a uniform strong convexity constant in the directions spanned by the features. The residual form of the gradient gives the gradient bound. Appendix \ref{app:uniform_bounds} proves all statements.
+
+Lemmas \ref{lemma:l_t-l_t^*}--\ref{lemma:l_t_UB} combine a Taylor bound, the projection inequality, and a log-determinant estimate to give a pathwise upper bound on $L_T$ with a negative term proportional to $Z_T$. The gradient bound is what makes the log-determinant term scale with $m$ rather than with the size of the gradients. In the other direction, convexity gives $L_T\ge\sum_t M_t$ with $M_t=\nabla_\eta\FYL_t(\eta^*)^\top d_t$. The score at $\eta^*$ has conditional mean zero given $\mathcal G_t$, so $\E[L_T]\ge0$. Comparing these bounds gives the expected prediction error. For the probability bound, Lemmas \ref{lemma:M_t} and \ref{lemma:sum_M_t} control the conditional variance and the lower tail of the same score sum through a Bernstein-type inequality in self-normalized form. Appendix \ref{app:prediction_error} puts these estimates together to prove Lemma \ref{lemma:ZT_est}.
+
+% ===========================================================================
+\section{The regret cost of price shocks}
+\label{sec:lower_bound}
+% ===========================================================================
+
+% ---------------------------------------------------------------------------
+\subsection{Exploration and its cost}
+% ---------------------------------------------------------------------------
+
+A price can be optimal under the current estimate and still yield little information about the price sensitivity. Consider a seller who repeatedly offers one product with feature vector $x$ at price $p$. The purchase probability depends on the parameters through the single index $x^\top\theta-\beta p$. For feasible parameter values, changing $x^\top\theta$ by $ph$ and $\beta$ by $h$ leaves the distribution of purchases at $p$ unchanged. Thus the seller can fit demand at the current price while misjudging how demand responds to a price change. This is the cancellation in the first term of \eqref{eq:exploration-identity}. The two prices $\widehat p_{t,i}\pm\delta_t$ used by Algorithm \ref{alg:main} add the term $\delta_t^2(\Delta\beta_t)^2$ to the conditional mean squared prediction error. Summing this identity lets us bound the error in the price coefficient using $Z_T$.
+
+The same variance enters the bound on the profit lost by moving away from the greedy prices. For $T\ge m$, the proof of Theorem \ref{thm:tighter_regret} controls the estimation cost through $m/\delta_T^2$, up to a logarithmic factor, and the direct cost of the shocks through $\sum_{t=1}^T\delta_t^2$. The schedule $\delta_t^2=\alpha_g^2\min\{1,\sqrt{m/t}\}$ makes both quantities of order $\sqrt{mT}$ for fixed $\alpha_g$. The direct cost in that argument comes from an upper bound based on profit smoothness. A quadratic profit gap over the posted-price range makes this cost exactly computable, which is the purpose of the following instance.
+
+% ---------------------------------------------------------------------------
+\subsection{Exact regret on a single-product instance}
+% ---------------------------------------------------------------------------
+
+\begin{example}[A single product]
+    \label{ex:regret_LB}
+    Let $\mathcal I=\mathcal S_t=\{1\}$ and $c_{t,1}=0$. For $d\ge1$, set $x_{t,1}=e_{1+((t-1)\bmod d)}$, where $e_j$ denotes the $j$th unit vector in $\R^d$. Take
+    \[
+       \Bcal=\{(\theta^\top,\beta)^\top:\|\theta\|_2\le1/10,\
+                          9/10\le\beta\le11/10\},\qquad
+       \eta^*=(0^\top,1)^\top .
+    \]
+    For the product and the outside option, use the following perturbation with $\epsilon=1/100$,
+    \begin{equation}
+     V(z)=
+     \begin{cases}
+       \epsilon^2+2\epsilon z\log(z/\epsilon)-z, & 0<z<\epsilon,\\
+       z^2-z,                                  & \epsilon\le z\le1,
+     \end{cases}
+     \qquad V(0)=\epsilon^2.
+     \label{eq:lower-perturbation}
+    \end{equation}
+\end{example}
+
+The quadratic branch yields linear demand over the relevant price range. The logarithmic branch supplies $V'(0^+)=-\infty$ and joins the quadratic with matching first and second derivatives. Lemma \ref{lemma:lower-admissibility} verifies Assumptions \ref{ass:market}--\ref{ass:curvature} with $\kappa_R(I)=2$ for every compact $I\subset(0,1)$. Lemma \ref{lemma:single_reg} gives $\widehat p_t=(2+x_{t,1}^\top\theta_t)/(2\beta_t)$, $p_t^*=1$, and the admissible margin $\varepsilon_g=1/20$. With this margin, \eqref{eq:price-constants} gives $\alpha_g=2/11$, which keeps all posted prices in $[1/2,3/2]$.
+
+Write $q$ for the purchase probability. For $q\in[\epsilon,1-\epsilon]$, the choice condition \eqref{eq:choice-kkt} reduces to
+\[
+      x_{t,1}^\top\theta-\beta p
+         = V'(q)-V'(1-q)=4q-2 .
+\]
+Under $\eta^*$, the solution $q=(2-p)/4$ lies in $[1/8,3/8]$ for $p\in[1/2,3/2]$, within the quadratic range. The unit cost is zero, so $R_t(p;\eta^*)=p(2-p)/4$ and
+\[
+     R_t(1;\eta^*)-R_t(p;\eta^*)=\tfrac14(p-1)^2 .
+\]
+
+The instance has a price at which feature variation leaves the price sensitivity unidentified. For $0<h\le1/(10\sqrt d)$, take the admissible parameter $\theta_h=h\one$, $\beta_h=1+h$. Since $x_{t,1}^\top\theta_h=h$, this parameter and $\eta^*$ both give utility $-1$ and purchase probability $1/4$ at $p=1$. The two demand models agree at this price even after all $d$ feature directions have appeared, although their optimal prices are $(2+h)/(2(1+h))$ and 1.
+
+\begin{theorem}[Regret from the prescribed shocks]
+    \label{thm:shock_cost}
+    Consider Example \ref{ex:regret_LB} and choose $\alpha_g=2/11$. For any sequence of $\mathcal H_t$-measurable estimates $\eta_t\in\Bcal$, let the seller post its exact greedy prices plus the shocks in \eqref{eq:shock}. Then
+    \[
+       \Reg(T)=\frac14\sum_{t=1}^T\E[(\widehat p_t-1)^2]
+          +\frac1{121}\sum_{t=1}^T\min\{1,\sqrt{m/t}\}.
+    \]
+    In particular, $\Reg(T)\ge\sqrt{mT}/121$ when $T\ge m$.
+\end{theorem}
+
+Conditional on $\mathcal H_t$, the greedy price is fixed and the shock has mean zero and variance $\delta_t^2$. Taking the expectation of the quadratic gap gives
+\[
+    \E[R_t(1;\eta^*)-R_t(p_t;\eta^*)\mid\mathcal H_t]
+      =\tfrac14(\widehat p_t-1)^2+\tfrac14\delta_t^2 .
+\]
+The first term is the loss at the greedy price. The second is the additional expected loss from the shocks, with coefficient $(2/11)^2/4=1/121$. The oracle estimate $\eta_t=\eta^*$ minimizes regret among the estimation sequences in the theorem and incurs exactly the shock cost. Appendix \ref{app:lower_bound} gives the full proof.
+
+\paragraph{Accumulation over time.}
+For $T\le m$, the amplitude stays at its cap and the shocks contribute $T/121$. For $T>m$, the first $m$ periods contribute $m/121$ and the rest contribute $(\sqrt m/121)\sum_{t=m+1}^T t^{-1/2}$. By integral comparison, the total lies between $(2\sqrt{mT}-m-1)/121$ and $(2\sqrt{mT}-m)/121$.
+
+The factor $m=d+1$ enters through the exploration schedule, even though the true demand curve is the same in every period. On this instance with $\alpha_g=2/11$, Theorems \ref{thm:tighter_regret} and \ref{thm:shock_cost} bound the expected regret of Algorithm \ref{alg:main} between $\sqrt{mT}/121$ and $C_R\sqrt{mT}\log(1+T)$ for $T\ge m$. The lower bound shows that the polynomial dependence on $d$ and $T$ in the guarantee can arise from the prescribed exploration alone. A lower bound over all policies or over other shock schedules would require a separate argument.
+
+% ===========================================================================
+\section{Numerical experiment}
+\label{sec:experiment}
+% ===========================================================================
+
+
+
+% ===========================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ===========================================================================
+
+We study multiproduct dynamic pricing with a known separable perturbation and unknown utility coefficients. The consumer's first-order conditions allow the seller to find optimal prices by solving a concave problem in choice probabilities. A Fenchel--Young loss then lets the seller update its estimate from purchase choices, and randomized prices turn prediction accuracy at the posted prices into control of the errors that affect greedy pricing. Together these steps yield expected regret of order $\sqrt{(d+1)T}\log(1+T)$ under bounded, adaptively chosen market states. The single-product construction quantifies how much of this dependence is due to the exploration schedule itself.
+
+\cmt{Future directions and numerical experiments are left blank.}
+
+\bibliographystyle{plainnat}
+\bibliography{ref_v2.4}
+
+\clearpage
+\appendix
+\renewcommand{\theequation}{\thesection.\arabic{equation}}
+\makeatletter
+\@addtoreset{equation}{section}
+\renewcommand{\theHequation}{\theHsection.\arabic{equation}}
+\makeatother
+\begin{center}
+    {\LARGE\bfseries Appendix}
+\end{center}
+
+% ===========================================================================
+\section{Structural properties of perturbed utility choice models}
+\label{app:structure}
+% ===========================================================================
+
+This appendix collects the properties of the consumer's problem \eqref{eq:choice} and of the reduced profit \eqref{eq:reduced-revenue} that the analysis uses. Appendix \ref{app:examples} verifies Assumptions \ref{ass:legendre}--\ref{ass:curvature} for three standard choice models. Appendix \ref{app:interior} proves Lemma \ref{lemma:interior} and Proposition \ref{prop:FYE}. Appendix \ref{app:revenue_max} proves Proposition \ref{prop:revenue_max}. Appendix \ref{app:uniform_bounds} establishes the uniform bounds on prices, utilities, choice probabilities, and on the derivatives of the FY loss, including Proposition \ref{prop:FY_grad_Hesse}.
+
+% ---------------------------------------------------------------------------
+\subsection{Examples of perturbation functions}
+\label{app:examples}
+% ---------------------------------------------------------------------------
+
+The next three examples verify Assumptions \ref{ass:legendre}--\ref{ass:curvature} within each model.
+
+\begin{example}[Multinomial logit (MNL) model \citep{Mcfadden1974Conditional}]
+    For every product and the outside option, let
+    \begin{equation}
+        \label{eq:MNL_ptb}
+        V_i(z)=z\log z,\quad z\in(0,1],\qquad V_i(0)=0.
+    \end{equation}
+    Continuity at zero follows from $z\log z\to0$. Moreover,
+    \[
+        V_i'(z)=\log z+1,\qquad V_i''(z)=\frac1z>0,
+        \qquad V_i'''(z)=-\frac1{z^2}.
+    \]
+    Thus $V_i'(0^+)=-\infty$, and $V_i''$ is Lipschitz on every compact subinterval of $(0,1)$, verifying Assumption \ref{ass:legendre}.
+    To verify the revenue assumptions within the same example, compute
+    \[
+        A_i'(z)=\frac1z>0\quad(i\in\mathcal I),\qquad
+        A_0'(z)=\frac1z+\frac1{z^2}>0.
+    \]
+    Since $\phi_i''(z)=A_i'(z)>0$ and $\phi_0''(z)=-A_0'(1-z)<0$, Assumption \ref{ass:concavity} holds. For $I=[a,b]\subset(0,1)$, both derivatives are at least $1/b$, so integrating them between two points verifies \eqref{eq:curvature} with $\kappa_R(I)=1/b$ and establishes Assumption \ref{ass:curvature}.
+\end{example}
+
+\begin{example}[Marginal distribution model (MDM) \citep{Natarajan2009Persistency}]
+    For each $j\in\mathcal I\cup\{0\}$, let $F_j$ be a continuous distribution with a finite first absolute moment, interval support unbounded above, and a strictly positive, locally Lipschitz density $f_j$ on the interior of that support. Define
+    \begin{equation}
+        \label{eq:MDM_ptb}
+        V_j(z)=-\int_{1-z}^1 F_j^{-1}(y)\,\diff y,\qquad z\in[0,1].
+    \end{equation}
+    Integrability of the quantile makes $V_j$ continuous on $[0,1]$. Writing $Q_j(z)=F_j^{-1}(1-z)$ gives
+    \[
+        V_j'(z)=-Q_j(z),\qquad
+        V_j''(z)=\frac1{f_j(Q_j(z))}>0.
+    \]
+    The upper tail implies $Q_j(z)\to\infty$ as $z\downarrow0$. On any compact subinterval of $(0,1)$, $Q_j$ ranges over a compact subset of the support interior, where the density has a positive minimum. The inverse-function formula and local Lipschitz continuity of $f_j$ therefore make $V_j''$ locally Lipschitz. These facts verify Assumption \ref{ass:legendre}.
+
+    Assumptions \ref{ass:concavity} and \ref{ass:curvature} require additional verification for the chosen marginals. When $f_j$ is continuously differentiable,
+    \begin{equation}
+        \label{eq:MDM-curvature-test}
+        \begin{aligned}
+        A_i'(z)&=\frac{2}{f_i(Q_i(z))}
+             +\frac{z f_i'(Q_i(z))}{f_i(Q_i(z))^3},\qquad i\in\mathcal I,\\
+        A_0'(z)&=\frac{2}{f_0(Q_0(z))}
+             -\frac{(1-z)f_0'(Q_0(z))}{f_0(Q_0(z))^3}.
+        \end{aligned}
+    \end{equation}
+    The following four families make both derivatives continuous and strictly positive on $(0,1)$. In the formulas below the distribution index is suppressed. Each product and the outside option use their own parameters.
+
+    \begin{enumerate}
+        \item \textit{Exponential marginals.} For location $a\in\R$ and rate $\lambda>0$, take
+        \[
+            F(x)=1-e^{-\lambda(x-a)}\quad(x\ge a).
+        \]
+        Then $Q(z)=a-\lambda^{-1}\log z$, and
+        \[
+            V''(z)=\frac1{\lambda z},\qquad
+            A_i'(z)=\frac1{\lambda z},\qquad
+            A_0'(z)=\frac{1+z}{\lambda z^2}.
+        \]
+        All three quantities are positive for every $z\in(0,1)$.
+
+        \item \textit{Gumbel marginals (maximum convention).} For location $a\in\R$ and scale $s>0$, take
+        \[
+            F(x)=\exp\{-\exp[-(x-a)/s]\},\qquad x\in\R.
+        \]
+        Set $L=-\log(1-z)>0$. Then $Q(z)=a-s\log L$, and
+        \[
+            V''(z)=\frac{s}{(1-z)L},\qquad
+            A_i'(z)=\frac{s[(2-z)L-z]}{(1-z)^2L^2},\qquad
+            A_0'(z)=\frac{s(L+1)}{(1-z)L^2}.
+        \]
+        Since $L=\int_0^z(1-y)^{-1}\,\diff y>z$, the product numerator satisfies $(2-z)L-z>z(1-z)>0$, and the outside-option derivative is positive as well.
+
+        \item \textit{Logistic marginals.} For location $a\in\R$ and scale $s>0$, take
+        \[
+            F(x)=\frac1{1+e^{-(x-a)/s}},\qquad x\in\R.
+        \]
+        Here $Q(z)=a+s\log((1-z)/z)$, giving
+        \[
+            V''(z)=\frac{s}{z(1-z)},\qquad
+            A_i'(z)=\frac{s}{z(1-z)^2}>0,\qquad
+            A_0'(z)=\frac{s}{z^2(1-z)}>0.
+        \]
+
+        \item \textit{Normal marginals.} For $F(x)=\Phi((x-a)/s)$ with $a\in\R$ and $s>0$, let $r=\Phi^{-1}(1-z)$, where $\Phi$ and $\varphi$ are the standard normal distribution and density. Then
+        \[
+            V''(z)=\frac{s}{\varphi(r)},\qquad
+            A_i'(z)=\frac{s[2\varphi(r)-zr]}{\varphi(r)^2},\qquad
+            A_0'(z)=\frac{s[2\varphi(r)+(1-z)r]}{\varphi(r)^2}.
+        \]
+        For $r>0$, the elementary tail inequality
+        \[
+            r[1-\Phi(r)]=r\int_r^\infty\varphi(y)\,\diff y
+            <\int_r^\infty y\varphi(y)\,\diff y=\varphi(r)
+        \]
+        makes the product numerator positive, and the outside-option numerator is plainly positive. For $r<0$, symmetry gives $(-r)\Phi(r)<\varphi(r)$, proving positivity of the outside-option numerator, while the product numerator is plainly positive. At $r=0$, both numerators equal $2\varphi(0)>0$.
+    \end{enumerate}
+
+    For any assignment of these marginals to the finite catalog and outside option, $A_i'>0$ and $A_0'>0$ imply $\phi_i''>0$ and $\phi_0''<0$, verifying Assumption \ref{ass:concavity}. For each compact interval $I\subset(0,1)$, the finite minimum
+    \[
+        \kappa_R(I)=\min_{j\in\mathcal I\cup\{0\}}\min_{z\in I}A_j'(z)>0
+    \]
+    and integration of $A_j'$ give Assumption \ref{ass:curvature}.
+
+    All four families also have finite first absolute moments and satisfy the upper-tail and density conditions used above. Their locations may be arbitrary finite real numbers. A location shift changes $V_j$ by a linear function of $z$ and leaves the displayed curvature derivatives unchanged. A positive scale multiplies the derivatives by that scale, and the exponential rate enters through its reciprocal. Thus every fixed positive scale or rate preserves Assumptions \ref{ass:legendre}--\ref{ass:curvature}, although the numerical smoothness and curvature constants depend on these parameters. Sufficient conditions for uniform constants over a varying family are scales bounded away from zero and infinity (equivalently, analogous bounds on exponential rates), together with location bounds when constants involving $V_j'$ are needed. A distribution with a finite upper endpoint, such as the uniform distribution, fails the boundary requirement $V_j'(0^+)=-\infty$.
+\end{example}
+
+\begin{example}[Marginal moment model (MMM) \citep{Natarajan2009Persistency}]
+    For every $j\in\mathcal I\cup\{0\}$, let
+    \begin{equation}
+        \label{eq:MMM_ptb}
+        V_j(z)=-\sigma_j\sqrt{z(1-z)},\qquad z\in[0,1],\qquad\sigma_j>0.
+    \end{equation}
+    This function is continuous on $[0,1]$ and smooth on $(0,1)$, with
+    \[
+        V_j'(z)=-\frac{\sigma_j(1-2z)}{2\sqrt{z(1-z)}},\qquad
+        V_j''(z)=\frac{\sigma_j}{4[z(1-z)]^{3/2}}>0.
+    \]
+    Thus $V_j'(0^+)=-\infty$, and smoothness in the interior gives local Lipschitz continuity of $V_j''$, establishing Assumption \ref{ass:legendre}. For the revenue conditions, direct differentiation yields
+    \[
+        A_i'(z)=\frac{\sigma_i(1+2z)}{8z^{3/2}(1-z)^{5/2}}>0,\qquad
+        A_0'(z)=\frac{\sigma_0(3-2z)}{8z^{5/2}(1-z)^{3/2}}>0.
+    \]
+    Consequently $\phi_i''(z)=A_i'(z)>0$ and $\phi_0''(z)=-A_0'(1-z)<0$, as required by Assumption \ref{ass:concavity}. On every compact interval $I\subset(0,1)$, continuity, positivity, and the finite catalog give
+    \[
+        \kappa_R(I)=\min_{j\in\mathcal I\cup\{0\}}\min_{z\in I}A_j'(z)>0.
+    \]
+    Integrating the derivative between any two points of $I$ verifies Assumption \ref{ass:curvature}. Every fixed choice of positive $\sigma_j$ works. Their values affect the constants, and a zero value violates strict positivity of $V_j''$.
+\end{example}
+
+% ---------------------------------------------------------------------------
+\subsection{Interior choice probabilities and differentiability}
+\label{app:interior}
+% ---------------------------------------------------------------------------
+
+\begin{proof}[Proof of Lemma \ref{lemma:interior}]
+    The statement holds for every period $t$, so we omit the subscript $t$ in the proof and write $V_i$ for the perturbation of the locally indexed alternative $i$. Define
+    \[
+        \Psi(q):=u^\top q-\sum_{i=0}^k V_i(q_i),\qquad q\in\Delta_k.
+    \]
+    Continuity of $\Psi$ gives a maximizer on the compact simplex. Each $V_i$ is strictly convex on $[0,1]$ by its positive second derivative on $(0,1)$ and continuity at the endpoints, so $\Psi$ is strictly concave on the convex set $\Delta_k$ and the maximizer $q$ is unique.
+
+    Suppose, for contradiction, that $q_j=0$ for some $j$. Because $\one^\top q=1$, there is an index $\ell$ with $q_\ell>0$. For $0<\varepsilon<q_\ell/2$ consider $q(\varepsilon)=q+\varepsilon e_j-\varepsilon e_\ell$, where $e_j$ and $e_\ell$ are the corresponding unit vectors. Then $q(\varepsilon)\in\Delta_k$ and
+    \[
+        \frac{\Psi(q(\varepsilon))-\Psi(q)}{\varepsilon}
+        =(u_j-u_\ell)-\frac{V_j(\varepsilon)-V_j(0)}{\varepsilon}+\frac{V_\ell(q_\ell)-V_\ell(q_\ell-\varepsilon)}{\varepsilon}.
+    \]
+    By convexity of $V_j$ and $V_\ell$, the two difference quotients satisfy
+    \[
+        \frac{V_j(\varepsilon)-V_j(0)}{\varepsilon}\le V_j'(\varepsilon)
+        \qquad\text{and}\qquad
+        \frac{V_\ell(q_\ell)-V_\ell(q_\ell-\varepsilon)}{\varepsilon}\ge V_\ell'(q_\ell-\varepsilon)\ge V_\ell'(q_\ell/2),
+    \]
+    where the last step uses that $V_\ell'$ is increasing. Since $V_j'(\varepsilon)\to-\infty$ as $\varepsilon\downarrow0$ by \eqref{eq:legendre}, while $u_j-u_\ell$ and $V_\ell'(q_\ell/2)$ are finite, the right-hand side of the first display tends to $+\infty$. Hence $\Psi(q(\varepsilon))>\Psi(q)$ for all sufficiently small $\varepsilon>0$, contradicting the optimality of $q$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition \ref{prop:FYE}]
+    As a pointwise maximum of affine functions of $u$, $h_t$ is convex. Since the objective in \eqref{eq:welfare} is affine in $u$, the feasible set is compact, and the maximizer $q_t(u)$ is unique (Lemma \ref{lemma:interior}), Danskin's theorem gives $\nabla h_t(u)=q_t(u)$. By Lemma \ref{lemma:interior}, the maximizer satisfies the system \eqref{eq:choice-kkt}. The derivative of this system with respect to $(q,\lambda)$ is nonsingular. Indeed, in the homogeneous linearized system, $\diff q_i=-v_i\,\diff\lambda$ for every $i$ and $\sum_i\diff q_i=0$. Since $\sum_iv_i>0$, these equations give $\diff\lambda=0$ and then $\diff q_i=0$ for every $i$. The implicit function theorem therefore gives a continuously differentiable solution near each $u$, and the local solutions agree with the choice map by strict concavity of the consumer's objective.
+
+    For a general change in $u$, differentiating \eqref{eq:choice-kkt} gives
+    \[
+        \begin{cases}
+        \displaystyle \diff q_i=\dfrac1{V_i''(q_i)}(\diff u_i-\diff \lambda)=v_i(\diff u_i-\diff \lambda),\\[5pt]
+        \displaystyle\sum_{i=0}^{k_t}\diff q_i=0.
+        \end{cases}
+    \]
+    Summing the first equations yields $\diff\lambda=\sum_{j}v_j\diff u_j/\one^\top v$, and substituting into the first gives
+    \[
+        \diff q_i=\sum_{j=0}^{k_t}\left(v_i\delta_{ij}-\dfrac{v_iv_j}{\one^\top v}\right)\diff u_j,
+    \]
+    which is the stated formula for $J(u)$. The expressions for the gradient and the Hessian of $\FYL_t$ follow from the chain rule applied to \eqref{eq:fy}, and $\FYL_t$ is convex because $h_t$ is convex and $\eta\mapsto\widetilde X_t\eta$ is affine.
+\end{proof}
+
+The following elementary identity is used to bound quadratic forms in the Jacobian $J(u)$.
+
+\begin{lemma}[Weighted variance identity]
+    \label{lemma:weighed variance}
+    Let $v_0,\ldots,v_k>0$ and $a_0,\ldots,a_k\in\R$. Then
+    \[
+        0\le\sum_{i=0}^{k}v_ia_i^2-\dfrac{(\sum_{i=0}^{k} v_ia_i)^2}{\sum_{i=0}^{k} v_i}
+        \le\sum_{i=0}^{k}v_ia_i^2 .
+    \]
+    If in addition $a_0=0$, then the middle expression is at least $\dfrac{\sum_{i=1}^{k} v_0v_ia_i^2}{\sum_{i=0}^{k} v_i}$.
+\end{lemma}
+\begin{proof}
+    Expanding $(\sum_i v_i)(\sum_iv_ia_i^2)-(\sum_iv_ia_i)^2=\sum_{i,j}v_iv_j(a_i^2-a_ia_j)$ and symmetrizing in $(i,j)$ gives
+    \[
+        \sum_{i=0}^{k}v_ia_i^2-\dfrac{(\sum_{i=0}^k v_ia_i)^2}{\sum_{i=0}^{k} v_i}
+        =\dfrac{\sum_{0\le i<j\le k}v_iv_j(a_i-a_j)^2}{\sum_{i=0}^{k} v_i}\ge0 .
+    \]
+    The upper bound holds because $\dfrac{(\sum_iv_ia_i)^2}{\sum_{i} v_i}\ge0$. If $a_0=0$, keeping only the terms with $i=0$ in the sum on the right gives the lower bound $\dfrac{\sum_{j=1}^{k}v_0v_ja_j^2}{\sum_{i=0}^{k} v_i}$.
+\end{proof}
+
+% ---------------------------------------------------------------------------
+\subsection{Existence, uniqueness, and interior margin of the optimal price}
+\label{app:revenue_max}
+% ---------------------------------------------------------------------------
+
+Throughout this subsection we fix a period $t$ and suppress the subscript. Thus $k=k_t\in\{1,\ldots,K\}$, $\mathcal Q=\ri(\Delta_k)$, and $F(q;b)=b^\top q+\Phi(q)$ is the reduced profit \eqref{eq:reduced-revenue}. By Assumptions \ref{ass:market} and \ref{ass:param}, its linear coefficients satisfy
+\begin{equation}
+    |b_i|=|x_i^\top\theta-\beta c_i|\le B_{\mathrm{lin}}:=W_\theta+\overline\beta C,\qquad i=1,\ldots,k.
+    \label{eq:b-bound}
+\end{equation}
+The probability representation isolates the boundary behavior that controls the pricing problem. With
+\begin{equation}
+    \psi_i(z):=-zV_i'(z)\quad(i\in\mathcal I),\qquad \psi_0(z):=(1-z)V_0'(z),\qquad z\in(0,1),
+    \label{eq:psi}
+\end{equation}
+the definition of $F(q;b)$ gives
+\begin{equation}
+    F(q;b)=\sum_{i=1}^k b_iq_i+\sum_{i=1}^k\psi_i(q_i)+\psi_0(q_0),\qquad q\in\mathcal Q.
+    \label{eq:F-coordinatewise}
+\end{equation}
+The behavior of $\psi_i$ and $\psi_0$ at the endpoints of $(0,1)$ drives the whole argument, so we record it first.
+
+\begin{lemma}[Endpoint behavior of the perturbation functions]
+\label{lemma:endpoints}
+Let Assumption \ref{ass:legendre} hold. For every $j\in\mathcal I\cup\{0\}$,
+\begin{equation}
+    \lim_{z\downarrow0}zV_j'(z)=0\qquad\text{and}\qquad\lim_{z\uparrow1}(1-z)V_j'(z)=0.
+    \label{eq:endpoint-limits}
+\end{equation}
+Consequently, $\psi_i(z)\to0$ as $z\downarrow0$ for every $i\in\mathcal I$, $\psi_0(z)\to0$ as $z\uparrow1$, $\psi_0(z)\to-\infty$ as $z\downarrow0$, and
+\begin{equation}
+    M_\psi:=\max\Bigl\{0,\ \max_{i\in\mathcal I}\sup_{0<z<1}\psi_i(z)\Bigr\}<\infty.
+    \label{eq:M-psi}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Fix $j$. Since $V_j''>0$ on $(0,1)$ and $V_j$ is continuous on $[0,1]$, the function $V_j$ is convex on $[0,1]$ and $V_j'$ is increasing on $(0,1)$. For $z\in(0,1)$ the tangent line at $z$ lies below the graph of $V_j$ on all of $[0,1]$, so
+\[
+    V_j(0)\ge V_j(z)-zV_j'(z)\qquad\text{and}\qquad V_j(1)\ge V_j(z)+(1-z)V_j'(z).
+\]
+Combining the first inequality with the monotonicity bound $V_j'(z)\le V_j'(1/2)$ for $z\le1/2$ gives
+\[
+    V_j(z)-V_j(0)\le zV_j'(z)\le zV_j'(1/2),\qquad 0<z\le1/2,
+\]
+and combining the second with $V_j'(z)\ge V_j'(1/2)$ for $z\ge1/2$ gives
+\[
+    (1-z)V_j'(1/2)\le(1-z)V_j'(z)\le V_j(1)-V_j(z),\qquad 1/2\le z<1.
+\]
+In both displays the outer bounds tend to zero, by continuity of $V_j$ at the endpoints, which proves \eqref{eq:endpoint-limits}.
+
+The limits of $\psi_i$ at 0 and of $\psi_0$ at 1 restate \eqref{eq:endpoint-limits}. The limit $\psi_0(z)\to-\infty$ as $z\downarrow0$ follows from $V_0'(z)\to-\infty$ in \eqref{eq:legendre}. Finally, for $i\in\mathcal I$ the function $\psi_i$ is continuous on $(0,1)$ with a finite limit at 0, hence bounded above on $(0,1/2]$, and on $[1/2,1)$ monotonicity gives $\psi_i(z)=-zV_i'(z)\le-zV_i'(1/2)\le|V_i'(1/2)|$. Since $\mathcal I$ is finite, \eqref{eq:M-psi} follows.
+\end{proof}
+
+\begin{lemma}[Profitable transfer to a small product share]
+\label{lemma:mass_transfer}
+Let Assumptions \ref{ass:market}--\ref{ass:legendre} hold, and fix $0<a_-<a_+<1$. There exist constants $0<\zeta<\gamma<a_-/2$, depending only on $a_-,a_+,B_{\mathrm{lin}}$ and the finite perturbation family, with the following property. If $q\in\mathcal Q$, $q_0\in[a_-,a_+]$, and $q_i<\zeta$ for some product $i$, then
+\[
+    q'=q+(\gamma-q_i)(e_i-e_0)\in\mathcal Q,
+    \qquad F(q';b)-F(q;b)\ge\gamma.
+\]
+Here $e_j$ denotes the unit vector for alternative $j$.
+\end{lemma}
+\begin{proof}
+The outside share remains in a compact interval after a sufficiently small transfer. Set
+\[
+    M_0:=\max_{z\in[a_-/2,a_+]}|\psi_0'(z)|<\infty.
+\]
+The boundary condition \eqref{eq:legendre} and finiteness of the catalog allow us to choose $\gamma\in(0,a_-/2)$ so that
+\begin{equation}
+    -V_i'(\gamma)\ge B_{\mathrm{lin}}+M_0+2\quad\text{for every }i\in\mathcal I.
+    \label{eq:gamma}
+\end{equation}
+By Lemma \ref{lemma:endpoints}, we may then choose $\zeta\in(0,\gamma)$ such that
+\begin{equation}
+    |\psi_i(z)|\le\gamma\quad\text{for every }i\in\mathcal I\text{ and }0<z\le\zeta.
+    \label{eq:zeta}
+\end{equation}
+These choices are uniform in the assortment and in the bounded coefficient vector.
+
+Write $s=\gamma-q_i\in(0,\gamma)$. The transfer gives $q_i'=\gamma$, $q_0'=q_0-s>a_-/2$, and leaves every other coordinate unchanged. Thus $q'\in\mathcal Q$, and $q_0,q_0'\in[a_-/2,a_+]$. The mean value theorem implies $\psi_0(q_0')-\psi_0(q_0)\ge-M_0s$. Consequently,
+\begin{align}
+    F(q';b)-F(q;b)
+    &=b_is+\psi_i(\gamma)-\psi_i(q_i)+\psi_0(q_0')-\psi_0(q_0)\notag\\
+    &\ge-(B_{\mathrm{lin}}+M_0)s-\gamma V_i'(\gamma)-\gamma\notag\\
+    &\ge-(B_{\mathrm{lin}}+M_0)\gamma
+      +(B_{\mathrm{lin}}+M_0+2)\gamma-\gamma=\gamma.
+    \label{eq:transfer-gain}
+\end{align}
+The gain from the new product share dominates both the change in the linear term and the loss from the outside option.
+\end{proof}
+
+\begin{lemma}[Uniform interior bounds for revenue maximizers]
+\label{lemma:eps_g}
+Let Assumptions \ref{ass:market}--\ref{ass:legendre} hold. There exists $\varepsilon_g\in(0,1/4)$, depending only on $K$, $W_\theta$, $\overline\beta$, $C$, and the family $\{V_j\}_{j\in\mathcal I\cup\{0\}}$, such that for every period $t$ and every $\eta\in\Bcal$ the function $F_t(\cdot;b)$ attains its supremum over $\ri(\Delta_{k_t})$, and every maximizer $\widehat q_t$ satisfies
+\[
+    \varepsilon_g\le\widehat q_{t,i}\le1-\varepsilon_g,\qquad i=0,1,\ldots,k_t.
+\]
+\end{lemma}
+\begin{proof}
+All constants below depend only on $K$, $B_{\mathrm{lin}}$, and the finite perturbation family. We first localize the outside share of a positive revenue superlevel set. Lemma \ref{lemma:mass_transfer} will then localize the product shares, allowing us to maximize on a compact subset of the relatively open simplex.
+
+\step{Step 1: A uniform positive revenue level}
+By the boundary condition \eqref{eq:legendre}, choose $\tau_{\mathrm{ref}}\in(0,1/(2K)]$ such that
+\begin{equation}
+    -V_i'(\tau_{\mathrm{ref}})\ge B_{\mathrm{lin}}-V_0'(1/2)+1
+    \quad\text{for all }i\in\mathcal I.
+    \label{eq:tau-ref}
+\end{equation}
+For the reference vector $q_i^{\mathrm{ref}}=\tau_{\mathrm{ref}}$, $i=1,\ldots,k$, and $q_0^{\mathrm{ref}}=1-k\tau_{\mathrm{ref}}\ge1/2$, monotonicity of $V_0'$ gives
+\begin{equation}
+    F(q^{\mathrm{ref}};b)
+    =\tau_{\mathrm{ref}}\sum_{i=1}^k
+      [b_i-V_i'(\tau_{\mathrm{ref}})+V_0'(q_0^{\mathrm{ref}})]
+    \ge k\tau_{\mathrm{ref}}\ge\tau_{\mathrm{ref}}=:L_0>0.
+    \label{eq:L0}
+\end{equation}
+Call a point \emph{good} when $F(q;b)\ge L_0$, and let $\mathcal Q_{L_0}$ be the set of good points. This set is nonempty independently of whether a maximizer has yet been shown to exist.
+
+\step{Step 2: Localize the outside share}
+The coordinatewise revenue representation and Lemma \ref{lemma:endpoints} give
+\begin{equation}
+    F(q;b)\le B_{\mathrm{lin}}+KM_\psi+\psi_0(q_0).
+    \label{eq:F-upper-near-zero}
+\end{equation}
+For $s=1-q_0$ sufficiently small, put
+$\overline\psi(s)=\max_{i\in\mathcal I}\sup_{0<z\le s}|\psi_i(z)|$.
+Since $q_i\le s$ for all products,
+\begin{equation}
+    F(q;b)\le B_{\mathrm{lin}}s+K\overline\psi(s)+\psi_0(1-s).
+    \label{eq:F-upper-near-one}
+\end{equation}
+The right-hand side of \eqref{eq:F-upper-near-zero} tends to $-\infty$ as $q_0\downarrow0$, while that of \eqref{eq:F-upper-near-one} tends to zero as $q_0\uparrow1$. Therefore, there are $\varepsilon_0,\varepsilon_1\in(0,1/2)$ such that
+\begin{equation}
+    q\in\mathcal Q_{L_0}\quad\Longrightarrow\quad
+    \varepsilon_0\le q_0\le1-\varepsilon_1.
+    \label{eq:outside-slab}
+\end{equation}
+These constants are uniform because the estimates use only the fixed model bounds.
+
+\step{Step 3: Compact reduction and existence}
+Apply Lemma \ref{lemma:mass_transfer} with $a_-=\varepsilon_0$ and $a_+=1-\varepsilon_1$, and use the resulting constants $0<\zeta<\gamma<\varepsilon_0/2$. Define
+\[
+    \mathcal C=\{q\in\Delta_k:q_0\ge\varepsilon_0,
+       \ q_i\ge\zeta\text{ for }i=1,\ldots,k\}.
+\]
+This is a compact subset of $\mathcal Q$ whenever it is nonempty. To prove nonemptiness and the required comparison, start with any $q\in\mathcal Q_{L_0}$. Whenever a product share is below $\zeta$, apply the transfer lemma. Revenue increases, so the new point is still good and its outside share again satisfies \eqref{eq:outside-slab}. The treated product share becomes $\gamma>\zeta$, and every other product share is unchanged. After at most $k$ transfers we obtain $\widetilde q\in\mathcal C$ with $F(\widetilde q;b)\ge F(q;b)$. In particular, applying this construction to $q^{\mathrm{ref}}$ proves that $\mathcal C$ is nonempty and contains a good point.
+
+By continuity, $F(\cdot;b)$ attains a maximum at some $\bar q\in\mathcal C$, with $F(\bar q;b)\ge L_0$. Every good point has revenue at most $F(\bar q;b)$ by the preceding construction, and every other point has revenue below $L_0$. Thus $\bar q$ maximizes $F$ over all of $\mathcal Q$.
+
+Finally, every maximizer $\widehat q$ is good, hence $\widehat q_0\ge\varepsilon_0$. If some $\widehat q_i<\zeta$, Lemma \ref{lemma:mass_transfer} would strictly increase its revenue, a contradiction. Set
+\[
+    \varepsilon_g=\min\{\varepsilon_0,\zeta\}\in(0,1/4).
+\]
+All coordinates are at least $\varepsilon_g$. Since the assortment is nonempty, each coordinate has another coordinate of size at least $\varepsilon_g$, giving the upper bound $1-\varepsilon_g$. The argument uses Assumptions \ref{ass:market}--\ref{ass:legendre} only.
+\end{proof}
+
+\begin{proof}[Proof of Proposition \ref{prop:revenue_max}]
+Existence of a maximizer and the uniform margin follow from Lemma \ref{lemma:eps_g}. Under Assumption \ref{ass:concavity}, each product term $\psi_i(q_i)=-\phi_i(q_i)$ is strictly concave and $\psi_0(q_0)=\phi_0(1-q_0)$ is strictly concave. Thus the reduced profit is strictly concave on $\mathcal Q$ and its maximizer $\widehat q$ is unique.
+
+Lemma \ref{lemma:interior} assigns an interior choice vector to each finite price vector. For any given $q\in\mathcal Q$, \eqref{eq:price-recovery} is the unique price vector for which \eqref{eq:choice-kkt} holds with $\lambda=-V_0'(q_0)$. These conditions are sufficient for the customer's strictly concave maximization. Hence the correspondence between $\R^k$ and $\mathcal Q$ is a bijection, and $\beta R(p(q;\eta);\eta)=F(q;b)$ proves uniqueness of the optimal price as well.
+
+For the markup, direct differentiation gives $\nabla_qF(q;b)=b-A(q)$ with $A(q)=(A_0(q_0),\ldots,A_k(q_k))^\top$. Since $\widehat q$ is interior, the first-order conditions along the feasible directions $e_i-e_0$ give
+\[
+     b_i-A_i(\widehat q_i)=-A_0(\widehat q_0)\qquad (i\in[k]).
+\]
+Substituting $b_i=A_i(\widehat q_i)-A_0(\widehat q_0)$ and $b_i=x_i^\top\theta-\beta c_i$ into the price formula \eqref{eq:price-recovery} gives
+\begin{align*}
+   \beta([P_t(\eta)]_i-c_{t,i})
+      &= b_i-V_i'(\widehat q_i)+V_0'(\widehat q_0)\\
+      &= \widehat q_i V_i''(\widehat q_i)+(1-\widehat q_0)V_0''(\widehat q_0),
+\end{align*}
+as claimed in \eqref{eq:markup}.
+\end{proof}
+
+% ---------------------------------------------------------------------------
+\subsection{Uniform bounds on prices, probabilities, and the FY loss}
+\label{app:uniform_bounds}
+% ---------------------------------------------------------------------------
+
+We now establish the uniform bounds announced in Section \ref{sec:settings}, with the constants $\alpha_g$, $p_g$, $p_{\max}$, $U_{\max}$ of \eqref{eq:price-constants}, $\varepsilon_a$ of \eqref{eq:eps_a}, and $\kappa_\pm$, $v_{\min}$, $v_{\max}$ of \eqref{eq:kappa-constants}.
+
+\begin{lemma}[Uniform price and utility bounds]
+    \label{lemma:price_utility_bound}
+    Let Assumptions \ref{ass:market}--\ref{ass:concavity} hold. For every $t$ and every $\eta\in\Bcal$, the greedy price $\widehat p_t=P_t(\eta)$ satisfies $c_{t,i}+\alpha_g\le\widehat p_{t,i}\le p_g$ for $i=1,\ldots,k_t$. Consequently, with the prescribed magnitudes $0<\delta_t\le\alpha_g$ in Algorithm \ref{alg:main}, the posted price $p_t=\widehat p_t+\Delta p_t$ satisfies
+    \[
+        c_{t,i}\le p_{t,i}\le p_{\max},\qquad i=1,\ldots,k_t,
+    \]
+    and for every $\eta\in\Bcal$ and every $p\in[0,p_{\max}]^{k_t}$,
+    \[
+        |u_{t,i}(p;\eta)|\le U_{\max}=W_\theta+\overline\beta p_{\max},\qquad i=1,\ldots,k_t .
+    \]
+\end{lemma}
+\begin{proof}
+    Fix $t$ and $\eta\in\Bcal$, and write $\widehat q=\widehat q_t(\eta)$. By Proposition \ref{prop:revenue_max}, $\widehat q_i\ge\varepsilon_g$ and $1-\widehat q_0\ge\varepsilon_g$, and the two second derivatives in \eqref{eq:markup} are at least $m_{2,g}$ because $\widehat q_i,\widehat q_0\in I_g$. Since $\beta\le\overline\beta$, the markup in \eqref{eq:markup} is at least $2\varepsilon_gm_{2,g}/\overline\beta=\alpha_g$, which gives $\widehat p_{t,i}\ge c_{t,i}+\alpha_g$. For the upper bound, $|x_{t,i}^\top \theta|\le\|x_{t,i}\|_2\|\theta\|_2\le W_\theta$ and $|V_{t,i}'(\widehat q_i)|,|V_0'(\widehat q_0)|\le M_{1,g}$, so the price formula \eqref{eq:price-recovery} yields
+    \[
+      |\widehat p_{t,i}|\le\dfrac{W_\theta+2M_{1,g}}{\underline\beta}=p_g.
+    \]
+    Since $0<\delta_t=\alpha_g\min\left\{1,\left(\dfrac{m}{t}\right)^{1/4}\right\}\le\alpha_g$, the shock in Algorithm \ref{alg:main} satisfies $|\Delta p_{t,i}|=\delta_t\le\alpha_g$, so
+    \[
+        c_{t,i}\le\widehat p_{t,i}-\alpha_g\le p_{t,i}=\widehat p_{t,i}+\Delta p_{t,i}\le\widehat p_{t,i}+\alpha_g\le p_g+\alpha_g=p_{\max}.
+    \]
+    Finally, for $p\in[0,p_{\max}]^{k_t}$ and $\eta\in\Bcal$,
+    \[
+    |u_{t,i}(p;\eta)|=|x_{t,i}^\top \theta-\beta p_i|
+    \le|x_{t,i}^\top \theta|+\beta|p_i|
+    \le W_\theta+\overline\beta p_{\max}.
+    \]
+    These bounds use only $\delta_t\le\alpha_g$. In particular, $p_{\max}$ and $U_{\max}$ do not depend on $d$ or $T$.
+\end{proof}
+
+\begin{lemma}[Uniform interior bounds for bounded utilities]
+    \label{lemma:eps_a}
+    Let Assumptions \ref{ass:market}--\ref{ass:concavity} hold and let $\varepsilon_a$ be defined by \eqref{eq:eps_a}. The minimum in \eqref{eq:eps_a} is attained, $\varepsilon_a\in(0,1/2]$, and for all $t$, all $\eta\in\Bcal$, and all $p\in[0,p_{\max}]^{k_t}$,
+    \[
+        q_{t,i}(u_t(p;\eta))\in[\varepsilon_a,1-\varepsilon_a],\qquad i=0,1,\ldots,k_t .
+    \]
+\end{lemma}
+\begin{proof}
+    By Assumption \ref{ass:legendre} the perturbation functions do not depend on $t$, so the choice map $u\mapsto q(u)$ depends on $t$ only through the assortment $\mathcal S_t$. For a nonempty $S\subseteq\mathcal I$ with $|S|=k$, the choice map $q^S(u)$ of assortment $S$ is defined for $u\in\R^{k+1}$. By Lemma \ref{lemma:interior}, every coordinate of $q^S(u)$ is positive, and $q^S$ is continuous by Proposition \ref{prop:FYE}. Hence the minimum in \eqref{eq:eps_a} is attained and positive, because it is taken over finitely many assortments, finitely many coordinates, and a compact set of utility vectors. For $\eta\in\Bcal$ and $p\in[0,p_{\max}]^{k_t}$, Lemma \ref{lemma:price_utility_bound} gives $|u_{t,i}(p;\eta)|\le U_{\max}$, so $q_{t,i}(u_t(p;\eta))\ge\varepsilon_a$ for every $i$. For the upper bound, if $q_{t,i}>1-\varepsilon_a$ for some $i$, then $\one^\top q_t=1$ forces $q_{t,j}<\varepsilon_a$ for every $j\ne i$, and such a $j$ exists because $k_t\ge1$. This contradicts the lower bound, so $q_{t,i}\le1-\varepsilon_a$. Finally, $\varepsilon_a\le1/2$ because at least two coordinates are at least $\varepsilon_a$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition \ref{prop:FY_grad_Hesse}]
+Fix $\eta\in\Bcal$. Lemma \ref{lemma:eps_a} places every coordinate of $q_t(\widetilde X_t\eta)$ in $I_a$, so $v_{\min}\le v_{t,i}\le v_{\max}$. Define
+\[
+    S_t=\sum_{i=0}^{k_t}v_{t,i},\qquad
+    a_{t,i}=\widetilde x_{t,i}^{\top}z
+    \quad\text{for }z\in\R^{m}.
+\]
+The normalized outside utility gives $a_{t,0}=0$. Proposition \ref{prop:FYE} therefore yields
+\begin{equation}
+    z^\top\nabla_\eta^2\FYL_t(\eta)z
+    =\sum_{i=0}^{k_t}v_{t,i}a_{t,i}^2
+      -\frac{(\sum_{i=0}^{k_t}v_{t,i}a_{t,i})^2}{S_t}.
+    \label{eq:Hessian_intermediate}
+\end{equation}
+By Lemma \ref{lemma:weighed variance}, this quadratic form is at least
+\[
+    \frac{\sum_{i=1}^{k_t}v_{t,0}v_{t,i}a_{t,i}^2}{S_t}
+    \ge\frac{v_{\min}^2}{(K+1)v_{\max}}
+      \sum_{i=1}^{k_t}a_{t,i}^2
+    =\kappa_-z^\top G_tz,
+\]
+and at most $v_{\max}\sum_{i=1}^{k_t}a_{t,i}^2=\kappa_+z^\top G_tz$. This proves both Hessian inequalities, including directions in which $G_t$ vanishes.
+
+For the gradient, write $r_i=q_{t,i}-\mathbb I\{Y_t=i\}$ and $g=\nabla_\eta\FYL_t(\eta)=\sum_i r_i\widetilde x_{t,i}$. Since $|r_i|\le1$ and $\sum_i|r_i|=2(1-q_{t,Y_t})\le2$, the weighted Cauchy--Schwarz inequality gives, for every $z$,
+\begin{align*}
+    (z^\top g)^2
+    &\le\Bigl(\sum_i|r_i|\Bigr)
+       \Bigl(\sum_i|r_i|(z^\top\widetilde x_{t,i})^2\Bigr)\\
+    &\le2\sum_{i=1}^{k_t}(z^\top\widetilde x_{t,i})^2
+      =2z^\top G_tz.
+\end{align*}
+Thus $gg^\top\preceq2G_t$. Taking traces, which also covers $g=0$, gives
+\[
+    \|g\|_2^2\le2\tr(G_t)
+    =2\sum_{i=1}^{k_t}(\|x_{t,i}\|_2^2+p_{t,i}^2)
+    \le2K(1+p_{\max}^2).
+\]
+The same design matrix therefore controls both the curvature and the squared gradient, which is the relation used in the online Newton analysis of Appendix \ref{app:prediction_error}.
+\end{proof}
+
+The last result of this appendix isolates the regularity of the choice map and of its Jacobian, so that the role of the local Lipschitz condition on $V_j''$ in Assumption \ref{ass:legendre} is explicit.
+
+\begin{lemma}[Regularity of choice probabilities and their Jacobian]
+\label{lemma:choice_regularity}
+Under Assumptions \ref{ass:market}--\ref{ass:concavity}, fix a nonempty admissible assortment $S$ with $k=|S|\le K$. On the utility box
+\[
+ \mathcal U_S:=\{u\in\R^{k+1}:u_0=0,\ |u_i|\le U_{\max}\ (i\in S)\},
+\]
+the choice map and its Jacobian satisfy
+\[
+ \|q(u)-q(u')\|_2\le v_{\max}\|u-u'\|_2,
+ \qquad \|J(u)-J(u')\|_2\le L_J\|u-u'\|_2,
+\]
+where
+\[
+ B_v:=\frac{L_{2,a}}{m_{2,a}^2},\qquad
+ L_J:=(3+\sqrt{K+1})B_vv_{\max},
+\]
+and $L_{2,a}$ is a common Lipschitz constant of $V_j''$ on $I_a$ over the finite catalog and the outside option.
+\end{lemma}
+\begin{proof}
+The compactness argument in Lemma \ref{lemma:eps_a} bounds every coordinate of $q(u)$ in $I_a$ for all $u\in\mathcal U_S$. Proposition \ref{prop:FYE} and Lemma \ref{lemma:weighed variance} therefore give $0\preceq J(u)\preceq v_{\max}I$. Since $\mathcal U_S$ is convex, integration of $J$ along the segment from $u'$ to $u$ proves the first inequality.
+
+For the second inequality, $v_j(z)=1/V_j''(z)$ satisfies
+\[
+ |v_j(z)-v_j(z')|
+ \le\frac{|V_j''(z)-V_j''(z')|}{m_{2,a}^2}
+ \le B_v|z-z'|,\qquad z,z'\in I_a.
+\]
+Thus $\|v(q)-v(q')\|_2\le B_v\|q-q'\|_2$. For a positive vector $v$, write $S_v=\one^\top v$ and $\mathcal J(v)=\diag(v)-vv^\top/S_v$. Its directional derivative is
+\begin{equation}
+\label{eq:J(u)_Lipschitz}
+ D\mathcal J(v)[h]=\diag(h)-\frac{hv^\top+vh^\top}{S_v}
+                  +\frac{vv^\top}{S_v^2}(\one^\top h).
+\end{equation}
+Because $\|v\|_2\le S_v$ and $|\one^\top h|\le\sqrt{k+1}\|h\|_2$, the four terms on the right have norms at most $\|h\|_2$, $\|h\|_2$, $\|h\|_2$, and $\sqrt{k+1}\|h\|_2$, respectively. Integrating along the segment between the positive vectors $v(q(u))$ and $v(q(u'))$ yields
+\[
+ \|J(u)-J(u')\|_2
+ \le(3+\sqrt{K+1})B_v\|q(u)-q(u')\|_2
+ \le L_J\|u-u'\|_2.
+\]
+All constants are uniform over the finite family of assortments.
+\end{proof}
+
+% ===========================================================================
+\section{Proofs for the regret upper bound}
+\label{app:upper_bound}
+% ===========================================================================
+
+We provide here the full proof of Theorem \ref{thm:tighter_regret}. Appendix \ref{app:decomposition} proves the regret decomposition of Lemma \ref{lemma:decomposition}, Appendix \ref{app:prediction_error} proves the prediction-error bound of Lemma \ref{lemma:ZT_est}, and Appendix \ref{app:thm_proof} combines them.
+
+% ---------------------------------------------------------------------------
+\subsection{Proof of the regret decomposition}
+\label{app:decomposition}
+% ---------------------------------------------------------------------------
+
+Two ingredients are needed. The first is a quadratic remainder bound for the expected profit in price space, which follows from the regularity of the choice map established in Lemma \ref{lemma:choice_regularity}.
+
+\begin{lemma}[Quadratic revenue remainder in price space]
+\label{lemma: R_Lipschitz}
+Let Assumptions \ref{ass:market}--\ref{ass:concavity} hold. For every $t$, $\eta\in\Bcal$, and $p,p'\in[0,p_{\max}]^{k_t}$,
+\[
+ |R_t(p;\eta)-R_t(p';\eta)-\nabla_pR_t(p';\eta)^\top(p-p')|
+ \le\frac{C_1}{2}\|p-p'\|_2^2,
+\]
+with the finite uniform constant
+\[
+ C_1:=2\overline\beta v_{\max}
+       +\overline\beta^2L_J\sqrt K(p_{\max}+C).
+\]
+\end{lemma}
+\begin{proof}
+Fix $t,\eta$ and suppress them. Let $q_+(u)$ denote the product coordinates of $q(u)$ and $J_{++}(u)$ the product principal submatrix of $J(u)$. The chain rule gives
+\[
+ \nabla_pR(p)=q_+(u(p))-\beta J_{++}(u(p))(p-c).
+\]
+The segment between any two prices in the box remains in that box, and its utilities lie in $\mathcal U_S$. Since $\|u(p)-u(p')\|_2=\beta\|p-p'\|_2$, Lemma \ref{lemma:choice_regularity} implies
+\begin{align*}
+ \|\nabla_pR(p)-\nabla_pR(p')\|_2
+ &\le \beta v_{\max}\|p-p'\|_2+\beta v_{\max}\|p-p'\|_2
+       +\beta^2L_J\|p-p'\|_2\|p'-c\|_2\\
+ &\le C_1\|p-p'\|_2,
+\end{align*}
+where $\|p'-c\|_2\le\sqrt K(p_{\max}+C)$. Integrating this gradient difference gives
+\[
+ R(p)-R(p')-\nabla_pR(p')^\top(p-p')
+ =\int_0^1[\nabla_pR(p'+s(p-p'))-\nabla_pR(p')]^\top(p-p')\,\diff s.
+\]
+Its absolute value is at most $C_1\|p-p'\|_2^2\int_0^1s\,\diff s$, as claimed. No third derivative of $V_j$ is needed.
+\end{proof}
+
+The second ingredient is obtained in two stages. Local curvature first controls the change in the optimal probability vector, and the price-recovery formula then transfers this control to prices. Write $\kappa_{R,g}:=\kappa_R(I_g)>0$.
+
+\begin{lemma}[Stability of the optimal probability vector]
+\label{lemma:probability_stability}
+Let Assumptions \ref{ass:market}--\ref{ass:curvature} hold. Fix a nonempty admissible assortment of size $k\le K$, its features, and its costs. For $\eta_\ell=(\theta_\ell^\top,\beta_\ell)^\top\in\Bcal$, $\ell=1,2$, let $q^{(\ell)}$ be the corresponding reduced-profit maximizer and set
+\[
+ b^{(\ell)}=\binom{0}{X\theta_\ell-\beta_\ell c},\qquad
+ \Delta a=X(\theta_1-\theta_2),\qquad \Delta\beta=\beta_1-\beta_2.
+\]
+Then
+\begin{equation}
+\label{eq:probability-stability}
+ \|q^{(1)}-q^{(2)}\|_2
+ \le\kappa_{R,g}^{-1}\|b^{(1)}-b^{(2)}\|_2
+ \le\kappa_{R,g}^{-1}(\|\Delta a\|_2+\sqrt{k}C|\Delta\beta|).
+\end{equation}
+\end{lemma}
+\begin{proof}
+In full probability coordinates, direct differentiation gives $\nabla_qF(q;b)=b-A(q)$, where $A(q)=(A_0(q_0),\ldots,A_k(q_k))^\top$. By Lemma \ref{lemma:eps_g}, each maximizer lies in the relative interior of the simplex. The feasible directions $e_i-e_0$ therefore give the first-order system
+\begin{equation}
+\label{eq:revenue-KKT}
+ b^{(\ell)}-A(q^{(\ell)})=\nu^{(\ell)}\one,\qquad \ell=1,2.
+\end{equation}
+The bounds defining $I_g$ are properties of these maximizers, rather than additional active constraints in this system. Set $\Delta q=q^{(1)}-q^{(2)}$. Subtraction and $\one^\top\Delta q=0$ give
+\begin{equation}
+\label{eq:multiplier-cancellation}
+ (b^{(1)}-b^{(2)})^\top\Delta q
+ =\sum_{j=0}^k[A_j(q_j^{(1)})-A_j(q_j^{(2)})]\Delta q_j
+ \ge\kappa_{R,g}\|\Delta q\|_2^2.
+\end{equation}
+The Cauchy--Schwarz inequality now proves the first bound in \eqref{eq:probability-stability}, and if $\Delta q=0$, it holds directly. The second follows from $\|c\|_2\le\sqrt{k}C$.
+\end{proof}
+
+\begin{lemma}[Stability of the optimal price]
+\label{lemma:P_Lipschitz}
+Let Assumptions \ref{ass:market}--\ref{ass:curvature} hold. There is a finite constant $C_2$, uniform over $t$, such that for all $\eta_1,\eta_2\in\Bcal$,
+\[
+ \|P_t(\eta_1)-P_t(\eta_2)\|_2^2
+ \le C_2\left(\|X_t(\theta_1-\theta_2)\|_2^2+k_t|\beta_1-\beta_2|^2\right).
+\]
+\end{lemma}
+\begin{proof}
+Use the notation of Lemma \ref{lemma:probability_stability} and set $p^{(\ell)}=P_t(\eta_\ell)$. All coordinates of $q^{(\ell)}$ lie in $I_g$, where $|V_j'(z)-V_j'(z')|\le M_{2,g}|z-z'|$. Define
+\[
+ d_V=(V_i'(q_i^{(1)})-V_i'(q_i^{(2)}))_{i=1}^k,
+ \qquad d_{V,0}=V_0'(q_0^{(1)})-V_0'(q_0^{(2)}).
+\]
+The outside derivative enters each product price, so
+\begin{equation}
+\label{eq:recovery-difference}
+ \|-d_V+d_{V,0}\one\|_2
+ \le M_{2,g}\left[\left(\sum_{i=1}^k|\Delta q_i|^2\right)^{1/2}
+                     +\sqrt{k}|\Delta q_0|\right]
+ \le\sqrt{K+1}M_{2,g}\|\Delta q\|_2.
+\end{equation}
+Subtracting the two price-recovery formulas gives the exact identity
+\begin{equation}
+\label{eq:exact-price-difference}
+ \beta_1(p^{(1)}-p^{(2)})
+ =\Delta a-d_V+d_{V,0}\one-\Delta\beta\,p^{(2)}.
+\end{equation}
+Lemma \ref{lemma:price_utility_bound} gives $\|p^{(2)}\|_2\le\sqrt{k}p_g$. Combining this bound, \eqref{eq:recovery-difference}, and Lemma \ref{lemma:probability_stability} yields
+\[
+ \|p^{(1)}-p^{(2)}\|_2
+ \le L_a\|\Delta a\|_2+\sqrt{k}L_\beta|\Delta\beta|,
+\]
+where
+\begin{equation}
+\label{eq:L-constants}
+ \begin{split}
+ L_a&:=\frac1{\underline\beta}\left(1+\frac{\sqrt{K+1}M_{2,g}}{\kappa_{R,g}}\right),\\
+ L_\beta&:=\frac1{\underline\beta}\left(\frac{\sqrt{K+1}M_{2,g}C}{\kappa_{R,g}}+p_g\right).
+ \end{split}
+\end{equation}
+Squaring and using $(a+b)^2\le2a^2+2b^2$ proves the result with $C_2:=2\max\{L_a^2,L_\beta^2\}$. These constants depend only on the model bounds and the fixed finite perturbation family.
+\end{proof}
+
+We can now combine smoothness and stability to prove the regret decomposition.
+\begin{proof}[Proof of Lemma \ref{lemma:decomposition}]
+Fix $t$ and abbreviate $R_t(\cdot;\eta^*)$ by $R_t$. Proposition \ref{prop:revenue_max} makes $p_t^*=P_t(\eta^*)$ an unconstrained maximizer of a differentiable function, so $\nabla_pR_t(p_t^*)=0$. Both $p_t$ and $p_t^*$ belong to $[0,p_{\max}]^{k_t}$ by Lemma \ref{lemma:price_utility_bound}. Lemma \ref{lemma: R_Lipschitz} consequently gives
+\[
+ 0\le R_t(p_t^*)-R_t(p_t)\le\frac{C_1}{2}\|p_t-p_t^*\|_2^2.
+\]
+Conditional on $\mathcal H_t$, both $\widehat p_t=P_t(\eta_t)$ and $p_t^*$ are known and $\E[\Delta p_t\mid\mathcal H_t]=0$. Hence
+\[
+ \E[\|p_t-p_t^*\|_2^2\mid\mathcal H_t]
+ =\|\widehat p_t-p_t^*\|_2^2+\E[\|\Delta p_t\|_2^2\mid\mathcal H_t].
+\]
+Apply Lemma \ref{lemma:P_Lipschitz} to the first term with $\eta_1=\eta_t$ and $\eta_2=\eta^*$, and note that $\|X_t(\theta_t-\theta^*)\|_2^2=\sum_{i=1}^{k_t}a_{t,i}^2$ and $|\beta_t-\beta^*|^2=(\Delta\beta_t)^2$. Taking expectations and summing over $t$ establishes \eqref{eq:reg_decompose}.
+\end{proof}
+
+% ---------------------------------------------------------------------------
+\subsection{Proof of the prediction-error bound}
+\label{app:prediction_error}
+% ---------------------------------------------------------------------------
+
+Recall the signed cumulative excess FY loss and the cumulative prediction error
+\[
+    L_T=\sum_{t=1}^T\bigl(\FYL_t(\eta_t)-\FYL_t(\eta^*)\bigr),\qquad
+    Z_T=\sum_{t=1}^T d_t^\top G_td_t,\qquad d_t=\eta_t-\eta^*.
+\]
+The quantity $L_T$ may be negative on an individual sample path, whereas $Z_T\ge0$. Our argument has two components. The projected Newton update gives a pathwise upper bound on $L_T$ containing a negative multiple of $Z_T$, while conditional unbiasedness of the score gives a lower bound on $L_T$. Comparing them yields the required bound on $Z_T$. Throughout this subsection we work under the conditions of Lemma \ref{lemma:ZT_est}. Assumptions \ref{ass:market}--\ref{ass:concavity} hold, the estimates $\{\eta_t\}$ are generated by the update \eqref{eq:update} from a fixed $\eta_1\in\Bcal$, and the prices are chosen by any nonanticipating rule in the box $[0,p_{\max}]^{k_t}$. For Algorithm \ref{alg:main}, the last condition holds by Lemma \ref{lemma:price_utility_bound}. Write $g_t=\nabla_\eta\FYL_t(\eta_t)$ and $Q_t=\nabla_\eta^2\FYL_t(\eta_t)$ as in Section \ref{sec:algorithm}, and define the constants
+\begin{equation}
+    \begin{gathered}
+        C_Z:=\frac{\mu\kappa_-}{2},\qquad
+        \overline{\mathcal K}(T):=\frac{\mu\lambda_0}{2}D_{\Bcal}^2
+        +\frac{m}{\mu\kappa_-}
+        \log\left(1+\frac{\kappa_+TK(1+p_{\max}^2)}{m\lambda_0}\right),\\
+        B_M:=D_{\Bcal}\sqrt{2K(1+p_{\max}^2)},\qquad
+        \rho_0:=\min\left\{\frac{C_Z}{4},\frac{3}{2B_M}\right\},
+    \end{gathered}
+    \label{eq:regret-constants}
+\end{equation}
+with the convention $3/(2B_M)=+\infty$ if $B_M=0$. The next lemmas give a pathwise upper bound on $L_T$.
+
+\begin{lemma}[Curvature comparison for the FY loss]
+    \label{lemma:l_t-l_t^*}
+    For every $t$,
+    \[
+        \FYL_t(\eta_t)-\FYL_t(\eta^*)
+        \le g_t^\top d_t-\mu d_t^\top Q_td_t.
+    \]
+\end{lemma}
+\begin{proof}
+    Convexity of $\Bcal$ ensures that $\eta_t-sd_t\in\Bcal$ for $s\in[0,1]$. The posted price is held fixed when differentiating the loss. By Lemma \ref{lemma:price_utility_bound} and Proposition \ref{prop:FY_grad_Hesse},
+    \[
+        \nabla_\eta^2\FYL_t(\eta_t-sd_t)
+        \succeq\kappa_-G_t\succeq\frac{\kappa_-}{\kappa_+}Q_t.
+    \]
+    Taylor's theorem with integral remainder therefore gives
+    \begin{align*}
+        \FYL_t(\eta^*)
+        &=\FYL_t(\eta_t)-g_t^\top d_t
+          +\int_0^1(1-s)d_t^\top\nabla_\eta^2\FYL_t(\eta_t-sd_t)d_t\,\diff s\\
+        &\ge\FYL_t(\eta_t)-g_t^\top d_t
+          +\frac{\kappa_-}{2\kappa_+}d_t^\top Q_td_t.
+    \end{align*}
+    Rearranging proves the claim. The negative quadratic term will absorb part of the variation of the Newton metric in the next lemma.
+\end{proof}
+
+\begin{lemma}[Projected Newton telescoping inequality]
+    \label{lemma:ons_sum}
+    Let $C_Z=\mu\kappa_-/2$ as in \eqref{eq:regret-constants}. Then
+    \[
+        L_T\le
+        \underbrace{\frac{\mu\lambda_0}{2}D_{\Bcal}^2
+        +\frac{1}{2\mu}\sum_{t=1}^Tg_t^\top H_t^{-1}g_t}_{:=\mathcal K(T)}
+        -C_ZZ_T.
+    \]
+\end{lemma}
+\begin{proof}
+    Since $H_t\succ0$, the projection onto the closed convex set $\Bcal$ is nonexpansive in the $H_t$ norm. Applying this property to the update \eqref{eq:update} and the feasible comparator $\eta^*$ gives
+    \[
+        \|d_{t+1}\|_{H_t}^2
+        \le\|d_t-\mu^{-1}H_t^{-1}g_t\|_{H_t}^2
+        =\|d_t\|_{H_t}^2-\frac{2}{\mu}g_t^\top d_t
+          +\frac{1}{\mu^2}g_t^\top H_t^{-1}g_t.
+    \]
+    Combining the resulting bound on $g_t^\top d_t$ with Lemma \ref{lemma:l_t-l_t^*}, we obtain
+    \begin{equation}
+        \label{eq:sum_FYL_bias}
+        L_T\le\frac{\mu}{2}\sum_{t=1}^T
+        \bigl(\|d_t\|_{H_t}^2-\|d_{t+1}\|_{H_t}^2\bigr)
+        +\frac{1}{2\mu}\sum_{t=1}^Tg_t^\top H_t^{-1}g_t
+        -\mu\sum_{t=1}^Td_t^\top Q_td_t.
+    \end{equation}
+    The varying metric is handled by the exact identity
+    \begin{align*}
+        \sum_{t=1}^T\bigl(\|d_t\|_{H_t}^2-\|d_{t+1}\|_{H_t}^2\bigr)
+        &=\|d_1\|_{H_0}^2+\sum_{t=1}^Td_t^\top Q_td_t
+          -\|d_{T+1}\|_{H_T}^2\\
+        &\le\lambda_0D_{\Bcal}^2+\sum_{t=1}^Td_t^\top Q_td_t,
+    \end{align*}
+    where $H_t-H_{t-1}=Q_t$ and $H_0=\lambda_0I$. Substitution into \eqref{eq:sum_FYL_bias} leaves $-\mu\sum_td_t^\top Q_td_t/2$. Since $Q_t\succeq\kappa_-G_t$, this is at most $-C_ZZ_T$, as required.
+\end{proof}
+
+\begin{lemma}[Log-determinant bound]
+    \label{lemma:l_t_UB}
+    For every $T\ge1$,
+    \[
+        \sum_{t=1}^Tg_t^\top H_t^{-1}g_t
+        \le\frac{2}{\kappa_-}\log\frac{\det H_T}{\det H_0}
+        \le\frac{2m}{\kappa_-}
+        \log\left(1+\frac{\kappa_+TK(1+p_{\max}^2)}{m\lambda_0}\right).
+    \]
+\end{lemma}
+\begin{proof}
+    Proposition \ref{prop:FY_grad_Hesse} gives $g_tg_t^\top\preceq2G_t\preceq2Q_t/\kappa_-$, hence
+    \[
+        g_t^\top H_t^{-1}g_t
+        \le\frac{2}{\kappa_-}\tr(H_t^{-1}Q_t).
+    \]
+    Let $\Lambda_t:=H_{t-1}^{-1/2}Q_tH_{t-1}^{-1/2}\succeq0$, with eigenvalues $\sigma_{t,j}\ge0$. The identity
+    $H_t=H_{t-1}^{1/2}(I+\Lambda_t)H_{t-1}^{1/2}$ and cyclicity of the trace imply
+    \[
+        \tr(H_t^{-1}Q_t)
+        =\sum_{j=1}^{m}\frac{\sigma_{t,j}}{1+\sigma_{t,j}}
+        \le\sum_{j=1}^{m}\log(1+\sigma_{t,j})
+        =\log\frac{\det H_t}{\det H_{t-1}},
+    \]
+    where we used $x/(1+x)\le\log(1+x)$ for $x\ge0$. Summing telescopes the determinant ratios,
+    \begin{equation}
+        \label{eq:sum_gtHtgt}
+        \sum_{t=1}^Tg_t^\top H_t^{-1}g_t
+        \le\frac{2}{\kappa_-}\log\frac{\det H_T}{\det H_0}.
+    \end{equation}
+    Finally, the arithmetic--geometric mean inequality for the positive eigenvalues of $H_T$ gives
+    \begin{equation}
+        \label{eq:det_Ht}
+        \det H_T\le
+        \left(\frac{\tr H_T}{m}\right)^{m}
+        =\left(\lambda_0+\frac{\sum_{t=1}^T\tr Q_t}{m}\right)^{m}.
+    \end{equation}
+    Since $\tr Q_t\le\kappa_+\tr G_t\le\kappa_+K(1+p_{\max}^2)$ and $\det H_0=\lambda_0^{m}$, substituting \eqref{eq:det_Ht} into \eqref{eq:sum_gtHtgt} proves the second inequality.
+\end{proof}
+
+Combining the preceding three lemmas gives the pathwise bound
+\begin{equation*}
+    \label{eq:tot_error_UB}
+    L_T\le\underbrace{\frac{\mu\lambda_0}{2}D_{\Bcal}^2
+    +\frac{m}{\mu\kappa_-}
+    \log\left(1+\frac{\kappa_+TK(1+p_{\max}^2)}{m\lambda_0}\right)}_{=\overline{\mathcal K}(T)}
+    -C_ZZ_T,
+    \tag{UB}
+\end{equation*}
+where $\overline{\mathcal K}(T)$ is the constant defined in \eqref{eq:regret-constants}. To obtain a complementary lower bound, define the score at the true parameter and its projection onto the current error by
+\[
+    s_t^*:=\nabla_\eta\FYL_t(\eta^*),\qquad M_t:=s_t^{*\top}d_t.
+\]
+Conditional on $\mathcal G_t$, the price and design matrix have already been chosen, and only the customer response remains random. In particular,
+$\E[e_{Y_t}\mid\mathcal G_t]=q_t(\widetilde X_t\eta^*)=:q_t^*$.
+
+\begin{lemma}[Conditional moments of the score noise]
+    \label{lemma:M_t}
+    With $B_M=D_{\Bcal}\sqrt{2K(1+p_{\max}^2)}$ as in \eqref{eq:regret-constants},
+    \[
+        \E[M_t\mid\mathcal G_t]=0,\qquad
+        \sum_{t=1}^T\E[M_t^2\mid\mathcal G_t]\le2Z_T,\qquad
+        |M_t|\le B_M.
+    \]
+\end{lemma}
+\begin{proof}
+    Since $\widetilde X_t$ and $d_t$ are $\mathcal G_t$-measurable,
+    \[
+        \E[s_t^*\mid\mathcal G_t]
+        =\widetilde X_t^\top\bigl(q_t^*-\E[e_{Y_t}\mid\mathcal G_t]\bigr)=0,
+    \]
+    which proves the conditional mean identity. The gradient bound of Proposition \ref{prop:FY_grad_Hesse}, evaluated at $\eta^*$, gives the pathwise inequality
+    \[
+        M_t^2=d_t^\top s_t^*s_t^{*\top}d_t
+        \le2d_t^\top G_td_t.
+    \]
+    Its right-hand side is $\mathcal G_t$-measurable, so conditional expectation and summation give the variance bound. Also,
+    $d_t^\top G_td_t\le D_{\Bcal}^2\tr G_t
+    \le D_{\Bcal}^2K(1+p_{\max}^2)$, proving the uniform bound.
+\end{proof}
+
+\begin{lemma}[Self-normalized lower tail of the score sum]
+    \label{lemma:sum_M_t}
+    For every fixed $T\ge1$, every $\rho\in(0,3/B_M)$, and every $\delta\in(0,1)$,
+    \[
+        \mathbb P\left(\sum_{t=1}^TM_t\ge
+        -\frac{\rho}{1-\rho B_M/3}Z_T
+        -\frac{\log(1/\delta)}{\rho}\right)\ge1-\delta.
+    \]
+    If $B_M=0$, interpret $3/B_M=+\infty$. In that case $M_t=0$ and the assertion holds directly.
+\end{lemma}
+\begin{proof}
+    It suffices to consider $B_M>0$. We first establish a conditional exponential bound, then propagate it through the filtration.
+
+    \step{Step 1: Conditional exponential bound}
+    Since $\E[M_t\mid\mathcal G_t]=0$, $|M_t|\le B_M$, and $n!\ge2\cdot3^{n-2}$ for $n\ge2$, the absolutely convergent exponential series yields
+    \begin{align*}
+        \E[e^{-\rho M_t}\mid\mathcal G_t]
+        &\le1+\sum_{n=2}^{\infty}\frac{\rho^nB_M^{n-2}}{n!}
+                     \E[M_t^2\mid\mathcal G_t]\\
+        &\le1+\frac{\rho^2}{2(1-\rho B_M/3)}\E[M_t^2\mid\mathcal G_t]\\
+        &\le\exp\left\{\frac{\rho^2}{2(1-\rho B_M/3)}\E[M_t^2\mid\mathcal G_t]\right\}.
+    \end{align*}
+    The interchange of conditional expectation and the series is justified by the uniform bound on $M_t$.
+
+    \step{Step 2: Exponential supermartingale}
+    Set
+    \[
+        \mathcal V_t:=\sum_{\tau=1}^t\E[M_\tau^2\mid\mathcal G_\tau],\qquad
+        \mathcal E_t:=\exp\left\{-\rho\sum_{\tau=1}^tM_\tau
+        -\frac{\rho^2}{2(1-\rho B_M/3)}\mathcal V_t\right\},\qquad \mathcal E_0=1.
+    \]
+    The first step gives $\E[\mathcal E_t\mid\mathcal G_t]\le\mathcal E_{t-1}$. Moreover, $\mathcal E_{t-1}$ is $\mathcal F_{t-1}$-measurable. Using $\mathcal F_{t-1}\subseteq\mathcal G_t\subseteq\mathcal F_t$ and the tower property gives
+    \[
+        \E[\mathcal E_t\mid\mathcal F_{t-1}]
+        =\E[\E[\mathcal E_t\mid\mathcal G_t]\mid\mathcal F_{t-1}]
+        \le\mathcal E_{t-1}.
+    \]
+    Thus $(\mathcal E_t)$ is a nonnegative supermartingale relative to $(\mathcal F_t)$, and $\E[\mathcal E_T]\le1$.
+
+    \step{Step 3: Convert to a lower-tail bound}
+    Markov's inequality gives
+    \begin{equation}
+        \label{eq:sum_Mt_1}
+        \mathbb P(\mathcal E_T\le1/\delta)\ge1-\delta.
+    \end{equation}
+    On this event, taking logarithms and using $\mathcal V_T\le2Z_T$ from Lemma \ref{lemma:M_t} yields
+    \begin{equation}
+        \label{eq:sum_Mt_2}
+        \sum_{t=1}^TM_t
+        \ge-\frac{\rho\mathcal V_T}{2(1-\rho B_M/3)}
+           -\frac{\log(1/\delta)}{\rho}
+        \ge-\frac{\rho}{1-\rho B_M/3}Z_T
+           -\frac{\log(1/\delta)}{\rho}.
+    \end{equation}
+    Combining \eqref{eq:sum_Mt_1} and \eqref{eq:sum_Mt_2} proves the claim.
+\end{proof}
+
+\begin{proof}[Proof of Lemma \ref{lemma:ZT_est}]
+    Convexity of $\FYL_t$ gives
+    \[
+        \FYL_t(\eta_t)-\FYL_t(\eta^*)\ge
+        \nabla_\eta\FYL_t(\eta^*)^\top d_t=M_t,
+    \]
+    hence $L_T\ge\sum_{t=1}^TM_t$. Since $M_t$ is bounded and $\E[M_t\mid\mathcal G_t]=0$ by Lemma \ref{lemma:M_t}, we have $\E[M_t]=0$ and therefore $\E[L_T]\ge0$. Taking expectations in the pathwise bound \eqref{eq:tot_error_UB} yields
+    \begin{equation}
+        \E[Z_T]\le\frac{\overline{\mathcal K}(T)}{C_Z}.
+        \label{eq:expectation-Z}
+    \end{equation}
+
+    For the probability bound, recall from \eqref{eq:regret-constants} that
+    $\rho_0B_M/3\le1/2$ and $2\rho_0\le C_Z/2$, so that $\rho_0/(1-\rho_0B_M/3)\le2\rho_0\le C_Z/2$. Applying Lemma \ref{lemma:sum_M_t} with $\rho=\rho_0$, we obtain, with probability at least $1-\delta$,
+    \begin{equation*}
+        \label{eq:tot_error_LB}
+        L_T\ge\sum_{t=1}^TM_t
+        \ge-\frac{\rho_0}{1-\rho_0B_M/3}Z_T-\frac{\log(1/\delta)}{\rho_0}
+        \ge-\frac{C_Z}{2}Z_T-\frac{\log(1/\delta)}{\rho_0}.
+        \tag{LB}
+    \end{equation*}
+    Comparing this bound with the pathwise inequality \eqref{eq:tot_error_UB} gives
+    \begin{equation}
+        Z_T\le\frac{2}{C_Z}\left(\overline{\mathcal K}(T)+\frac{\log(1/\delta)}{\rho_0}\right)
+        \label{eq:high-probability-Z}
+    \end{equation}
+    on the same event.
+
+    It remains to express both bounds through $1+m\log(1+T/m)$. For any $a,x>0$,
+    \begin{equation}
+        \log(1+ax)\le\max\{1,a\}\log(1+x),
+        \label{eq:log-scaling}
+    \end{equation}
+    as can be seen by integrating $a/(1+as)\le\max\{1,a\}/(1+s)$ from 0 to $x$. Put $a_0:=\kappa_+K(1+p_{\max}^2)/\lambda_0$ and
+    \begin{equation}
+        c_K:=\max\left\{\frac{\mu\lambda_0}{2}D_{\Bcal}^2,\ \frac{\max\{1,a_0\}}{\mu\kappa_-}\right\},
+        \qquad
+        C_P:=\frac{2}{C_Z}\max\left\{c_K,\frac{1}{\rho_0}\right\}.
+        \label{eq:CP-def}
+    \end{equation}
+    Applying \eqref{eq:log-scaling} with $x=T/m$ to the definition of $\overline{\mathcal K}(T)$ in \eqref{eq:regret-constants} gives
+    \begin{equation}
+        \overline{\mathcal K}(T)\le c_K\bigl(1+m\log(1+T/m)\bigr).
+        \label{eq:K-bound}
+    \end{equation}
+    Substituting \eqref{eq:K-bound} into \eqref{eq:expectation-Z} and \eqref{eq:high-probability-Z} proves the two statements of the lemma with the constant $C_P$ of \eqref{eq:CP-def}, which depends only on the model bounds, the perturbations, and $\lambda_0$.
+\end{proof}
+
+% ---------------------------------------------------------------------------
+\subsection{Proof of Theorem \ref{thm:tighter_regret}}
+\label{app:thm_proof}
+% ---------------------------------------------------------------------------
+
+The preceding lemmas control the prediction error at the posted prices. The remaining step is to use the independent price shocks to separate the feature error from the price-sensitivity error in Lemma \ref{lemma:decomposition}. This requires no nonsingularity assumption on the feature matrices.
+
+\begin{proof}[Proof of Theorem \ref{thm:tighter_regret}]
+    Recall $a_{t,i}=x_{t,i}^\top(\theta_t-\theta^*)$ and $\Delta\beta_t=\beta_t-\beta^*$ from Section \ref{sec:sketch}. The proof has three steps.
+
+    \step{Step 1: Separate the two parameter errors using exploration}
+    Conditional on $\mathcal H_t$, the quantities $a_{t,i}$, $\Delta\beta_t$, and $\widehat p_{t,i}$ are fixed. Expanding the squared utility error after inserting $p_{t,i}=\widehat p_{t,i}+\delta_t\xi_{t,i}$ gives
+    \begin{align*}
+     &\E[(a_{t,i}-p_{t,i}\Delta\beta_t)^2\mid\mathcal H_t]\\
+     &\quad=(a_{t,i}-\widehat p_{t,i}\Delta\beta_t)^2
+      -2\delta_t\Delta\beta_t(a_{t,i}-\widehat p_{t,i}\Delta\beta_t)
+           \E[\xi_{t,i}\mid\mathcal H_t]
+      +\delta_t^2(\Delta\beta_t)^2\E[\xi_{t,i}^2\mid\mathcal H_t].
+    \end{align*}
+    The two conditional moments are zero and one, respectively, which proves \eqref{eq:exploration-identity}. Since $\widetilde x_{t,i}^\top d_t=a_{t,i}-p_{t,i}\Delta\beta_t$, taking expectations in \eqref{eq:exploration-identity} and summing over all periods and products gives
+    \begin{equation}
+        \label{eq:ZT_est_expansion}
+        \E[Z_T]
+        =\E\left[\sum_{t=1}^T\sum_{i=1}^{k_t}
+        (a_{t,i}-\widehat p_{t,i}\Delta\beta_t)^2\right]
+        +\E\left[\sum_{t=1}^Tk_t\delta_t^2(\Delta\beta_t)^2\right].
+    \end{equation}
+    Because $\delta_t\ge\delta_T>0$ for all $t\le T$, this gives
+    \begin{equation}
+        \E\left[\sum_{t=1}^Tk_t(\Delta\beta_t)^2\right]
+        \le\frac{\E[Z_T]}{\delta_T^2}
+        =\frac{\E[Z_T]}{\alpha_g^2}\max\left\{1,\sqrt{\frac{T}{m}}\right\}.
+        \label{eq:beta-estimation-bound}
+    \end{equation}
+    Next, writing $a_{t,i}=(a_{t,i}-\widehat p_{t,i}\Delta\beta_t)+\widehat p_{t,i}\Delta\beta_t$ and using $0\le\widehat p_{t,i}\le p_g$ from Lemma \ref{lemma:price_utility_bound} gives
+    $a_{t,i}^2\le2(a_{t,i}-\widehat p_{t,i}\Delta\beta_t)^2+2p_g^2(\Delta\beta_t)^2$. Together with \eqref{eq:ZT_est_expansion} and \eqref{eq:beta-estimation-bound}, this yields
+    \begin{equation}
+       \E\!\left[\sum_{t=1}^T
+              \left(\sum_{i=1}^{k_t}a_{t,i}^2+k_t(\Delta\beta_t)^2\right)\right]
+           \le \left(2+\frac{2p_g^2+1}{\alpha_g^2}\max\left\{1,\sqrt{\frac{T}{m}}\right\}\right)\E[Z_T].
+           \label{eq:combined-estimation-bound}
+    \end{equation}
+
+    \step{Step 2: Bound the direct cost of the shocks}
+    Since $k_t\le K$ and $\xi_{t,i}^2=1$,
+    \[
+        \E\left[\sum_{t=1}^T\|\Delta p_t\|_2^2\right]
+        =\E\left[\sum_{t=1}^Tk_t\delta_t^2\right]
+        \le K\alpha_g^2\sum_{t=1}^T\min\left\{1,\sqrt{\frac{m}{t}}\right\}
+        \le2K\alpha_g^2\sqrt{mT}.
+    \]
+    To verify the last inequality, if $T<m$ the sum equals $T\le\sqrt{mT}$. Otherwise, monotonicity of $s^{-1/2}$ gives
+    \[
+        \sum_{t=1}^T\min\left\{1,\sqrt{\frac{m}{t}}\right\}
+        \le m+\sqrt{m}\int_{m}^T s^{-1/2}\,\diff s
+        =2\sqrt{mT}-m.
+    \]
+
+    \step{Step 3: Combine the bounds}
+    Insert \eqref{eq:combined-estimation-bound} and Step 2 into Lemma \ref{lemma:decomposition}, and use \eqref{eq:expectation-Z}, which gives $\E[Z_T]\le\overline{\mathcal K}(T)/C_Z$. This yields the explicit bound
+    \begin{equation}
+       \Reg(T)\le
+         \frac{C_1C_2}{2C_Z}
+           \left(2+\frac{2p_g^2+1}{\alpha_g^2}\max\left\{1,\sqrt{\frac{T}{m}}\right\}\right)
+                \overline{\mathcal K}(T)
+          +C_1K\alpha_g^2\sqrt{mT},
+    \label{eq:explicit-regret}
+    \end{equation}
+    where $C_Z$ and $\overline{\mathcal K}(T)$ are defined in \eqref{eq:regret-constants}. Put $c_\alpha:=(2p_g^2+1)/\alpha_g^2$ and let $c_K$ be the constant of \eqref{eq:CP-def}. We claim that
+    \begin{equation}
+        C_R:=\frac{3c_K(2+c_\alpha)C_1C_2}{2C_Z}+2C_1K\alpha_g^2
+        \label{eq:CR-def}
+    \end{equation}
+    satisfies the theorem. Since $T\ge1$, we have $\log(1+T)\ge\log2$, so the shock term in \eqref{eq:explicit-regret} is at most $(C_1K\alpha_g^2/\log2)\sqrt{mT}\log(1+T)\le2C_1K\alpha_g^2\sqrt{mT}\log(1+T)$. For the estimation term we distinguish two cases.
+
+    If $T\ge m$, then \eqref{eq:K-bound} and $1\le m\log(1+T)/\log2$ give $\overline{\mathcal K}(T)\le c_K(1+m\log(1+T/m))\le3c_Km\log(1+T)$, and $\max\{1,\sqrt{T/m}\}=\sqrt{T/m}$. Hence the estimation term is at most
+    \[
+        \frac{C_1C_2}{2C_Z}\bigl(2m+c_\alpha\sqrt{mT}\bigr)\,3c_K\log(1+T)
+        \le\frac{3c_K(2+c_\alpha)C_1C_2}{2C_Z}\sqrt{mT}\log(1+T),
+    \]
+    where we used $m\le\sqrt{mT}$.
+
+    If $T<m$, then $\max\{1,\sqrt{T/m}\}=1$, and the inequality $\log(1+x)\le x$ applied in \eqref{eq:regret-constants} gives
+    \[
+        \overline{\mathcal K}(T)\le\frac{\mu\lambda_0}{2}D_{\Bcal}^2+\frac{a_0T}{\mu\kappa_-}\le c_K(1+T)\le2c_KT\le2c_K\sqrt{mT},
+    \]
+    with $a_0$ as in the proof of Lemma \ref{lemma:ZT_est}, where the last step uses $T<m$. Since $3\log(1+T)\ge3\log2>2$, we obtain $2c_K\sqrt{mT}\le3c_K\sqrt{mT}\log(1+T)$, and the estimation term is again at most $3c_K(2+c_\alpha)C_1C_2\sqrt{mT}\log(1+T)/(2C_Z)$.
+
+    Adding the two terms proves $\Reg(T)\le C_R\sqrt{mT}\log(1+T)$ for every $d,T\ge1$ with the constant \eqref{eq:CR-def}, which depends only on $K$, $C$, $W_\theta$, $\underline\beta$, $\overline\beta$, the perturbations, and $\lambda_0$.
+\end{proof}
+
+% ===========================================================================
+\section{Proofs for Section \ref{sec:lower_bound}}
+\label{app:lower_bound}
+% ===========================================================================
+
+We first check the assumptions of Example \ref{ex:regret_LB}. We then compute its optimal prices and the one-period profit loss, which give the regret identity in Theorem \ref{thm:shock_cost}.
+
+\begin{lemma}[Admissibility of the single-product example]
+\label{lemma:lower-admissibility}
+Example \ref{ex:regret_LB} satisfies Assumptions \ref{ass:market}--\ref{ass:curvature}. In Assumption \ref{ass:curvature}, one can take $\kappa_R(I)=2$ for every compact $I\subset(0,1)$.
+\end{lemma}
+
+\begin{proof}
+The feature vector has norm one, $K=1$, and the unit cost is zero, so any fixed $C>0$ is a valid cost bound. The parameter set has $W_\theta=1/10$, $\underline\beta=9/10$, $\overline\beta=11/10$, and $D_{\Bcal}=\sqrt{2}/5$. This verifies Assumptions \ref{ass:market} and \ref{ass:param}.
+
+For the perturbation in \eqref{eq:lower-perturbation}, the derivatives on the two branches are
+\begin{equation}
+\begin{split}
+ V'(z)&=
+ \begin{cases}
+      2\epsilon\log(z/\epsilon)+2\epsilon-1,&0<z<\epsilon,\\
+      2z-1,&\epsilon\le z<1,
+ \end{cases}\\
+ V''(z)&=
+ \begin{cases}
+      2\epsilon/z,&0<z<\epsilon,\\
+      2,&\epsilon\le z<1.
+ \end{cases}
+\end{split}
+\label{eq:lower-V-derivatives}
+\end{equation}
+At $z=\epsilon$ the two formulas for $V$ have the same value $\epsilon^2-\epsilon$. The first and second derivatives match there at $2\epsilon-1$ and 2, respectively. At $z=0$, continuity follows from $z\log(z/\epsilon)\to0$. The first branch gives $V'(0^+)=-\infty$, and both branches give $V''>0$. On $I=[a,b]\subset(0,1)$, the derivative of $V''$ away from the join is bounded in absolute value by $2\epsilon/a^2$. Integrating on each branch and using continuity at the join proves that $V''$ is Lipschitz on $I$. This verifies Assumption \ref{ass:legendre} without requiring a third derivative at the joining point.
+
+The functions $A_1$ and $A_0$ are continuous and locally absolutely continuous, with derivatives, away from $\epsilon$,
+\[
+    A_1'(z)=\begin{cases}
+        2\epsilon/z,&0<z<\epsilon,\\
+        4,&\epsilon<z<1,
+    \end{cases}
+    \qquad
+    A_0'(z)=\begin{cases}
+        2\epsilon(1+z)/z^2,&0<z<\epsilon,\\
+        4,&\epsilon<z<1.
+    \end{cases}
+\]
+Both derivatives are at least 2 on both branches. For $z>z'$ in $I$, integration across the branches gives
+\[
+    A_j(z)-A_j(z')=\int_{z'}^z A_j'(s)\,\diff s\ge2(z-z'),
+    \qquad j\in\{0,1\}.
+\]
+Multiplying by $z-z'$ and exchanging the two arguments when needed gives \eqref{eq:curvature} with $\kappa_R(I)=2$. The same inequality shows that $A_1$ and $A_0$ are strictly increasing, so $\phi_1'=A_1$ is strictly increasing and $\phi_0'(z)=A_0(1-z)$ is strictly decreasing. This verifies Assumptions \ref{ass:concavity} and \ref{ass:curvature}.
+\end{proof}
+
+The next lemma computes the greedy price before introducing the shocks. It also verifies an explicit choice of the interior margin and ensures that every posted price remains in the region where the regret is exactly quadratic.
+
+\begin{lemma}[Greedy prices and exact single-period regret]
+    \label{lemma:single_reg}
+    In Example \ref{ex:regret_LB}, the choice $\varepsilon_g=1/20$ is admissible in Proposition \ref{prop:revenue_max}, and
+    \[
+        I_g=[1/20,19/20],\qquad m_{2,g}=M_{2,g}=2,\qquad
+        M_{1,g}=9/10,\qquad\alpha_g=2/11.
+    \]
+    For every estimate $\eta_t\in\Bcal$, the exact greedy price is
+    \[
+        \widehat p_t=\frac{2+x_{t,1}^\top\theta_t}{2\beta_t}.
+    \]
+    If $|\Delta p_t|\le2/11$, then $p_t=\widehat p_t+\Delta p_t\in[1/2,3/2]$, $p_t^*=1$, and
+    \[
+        R(p_t^*;\eta^*)-R(p_t;\eta^*)=\frac{(p_t-1)^2}{4}.
+    \]
+\end{lemma}
+\begin{proof}
+    Write $q$ for the product probability, so the outside-option probability is $1-q$. The choice KKT condition is
+    \[
+        u=V'(q)-V'(1-q).
+    \]
+    On $q\in[\epsilon,1-\epsilon]$, this becomes $u=4q-2$. For any candidate parameter, let $b=x_{t,1}^\top\theta\in[-1/10,1/10]$. The reduced objective is strictly concave on $(0,1)$ by Lemma \ref{lemma:lower-admissibility} and Assumption \ref{ass:concavity}, and on the indicated central interval it equals
+    \[
+        F(q;b)=\beta R(q;\eta)=(2+b)q-4q^2.
+    \]
+    Its stationary point
+    \[
+        q^*(b)=\frac{2+b}{8}\in[19/80,21/80]
+    \]
+    belongs to $[\epsilon,1-\epsilon]$. Strict concavity therefore makes it the unique global maximizer. Both $q^*(b)$ and $1-q^*(b)$ lie in $[1/20,19/20]$, which proves that $\varepsilon_g=1/20$ is an admissible uniform margin. The displayed bounds on $V'$ and $V''$ over $I_g$ now give the stated constants and
+    \[
+        \alpha_g=\frac{2\varepsilon_gm_{2,g}}{\overline\beta}=\frac2{11}.
+    \]
+
+    Recovering the price from $u=b-\beta p=4q-2$ at $q=q^*(b)$ yields
+    \[
+        \widehat p_t=\frac{2+x_{t,1}^\top\theta_t}{2\beta_t}
+        \in[19/22,7/6].
+    \]
+    In particular, the true optimizer has $p_t^*=1$. Adding any shock of magnitude at most $2/11$ gives
+    \[
+        p_t\in[15/22,89/66]\subset[1/2,3/2].
+    \]
+    Under $\eta^*=(0,1)$, the resulting utility $u=-p_t$ lies in $[-3/2,-1/2]$, which is contained in the image $[4\epsilon-2,2-4\epsilon]$ of the central probability interval under $q\mapsto4q-2$. Uniqueness of the choice solution thus gives
+    \[
+        q(-p_t)=\frac{2-p_t}{4},\qquad
+        R(p_t;\eta^*)=\frac{2p_t-p_t^2}{4}.
+    \]
+    Subtracting this value from $R(1;\eta^*)=1/4$ proves the regret identity.
+\end{proof}
+
+\begin{proof}[Proof of Theorem \ref{thm:shock_cost}]
+    By Lemma \ref{lemma:single_reg}, the single-period regret is $(p_t-1)^2/4$. Conditional on the pre-shock information, $\widehat p_t$ and $\delta_t$ are fixed, while $\E[\xi_t\mid\mathcal H_t]=0$ and $\E[\xi_t^2\mid\mathcal H_t]=1$. Therefore,
+    \begin{align}
+        \label{eq:counter_ex}
+        \E[R(1;\eta^*)-R(p_t;\eta^*)\mid\mathcal H_t]
+        &=\frac14\E[(\widehat p_t-1+\delta_t\xi_t)^2\mid\mathcal H_t]\nonumber\\
+        &=\frac14\bigl((\widehat p_t-1)^2+\delta_t^2\bigr).
+    \end{align}
+    Summing, taking unconditional expectations, and substituting
+    \[
+        \delta_t^2=\frac4{121}\min\left\{1,\sqrt{\frac{m}{t}}\right\}
+    \]
+    gives the stated identity.
+    If $T\ge m$, then for every $t\le T$,
+    \[
+        \min\left\{1,\sqrt{\frac{m}{t}}\right\}
+        \ge\sqrt{\frac{m}{T}}.
+    \]
+    Dropping the nonnegative estimation term in the identity and summing this lower bound yields $\Reg(T)\ge\sqrt{mT}/121$.
+\end{proof}
+
+% ===========================================================================
+\section{Summary of notation}
+\label{app:notation}
+% ===========================================================================
+
+Constants introduced in the analysis are listed together with the result or equation that defines them.
+
+{\small
+\begin{longtable}{@{}p{0.24\textwidth}@{\hspace{0.015\textwidth}}p{0.745\textwidth}@{}}
+\multicolumn{2}{@{}l}{\textbf{Market and parameters}}\\*
+\hline
+$T$, $d$, $m$ & horizon, feature dimension, and parameter dimension $m=d+1$\\
+$\mathcal I$, $N$, $K$ & product catalog $\{1,\ldots,N\}$, and the bound $k_t\le K$ on assortment sizes (Assumption \ref{ass:market})\\
+$\mathcal S_t$, $k_t$ & assortment offered in period $t$ and its size $|\mathcal S_t|$, with 0 denoting the outside option\\
+$x_{t,i}$, $X_t$, $c_{t,i}$, $c_t$ & feature vector ($\|x_{t,i}\|_2\le1$) and cost ($0\le c_{t,i}\le C$) of product $i$, stacked into $X_t\in\R^{k_t\times d}$ and $c_t\in\R^{k_t}$\\
+$\eta=(\theta^\top,\beta)^\top$, $\eta^*$, $\eta_t$ & candidate, true, and estimated parameter in $\R^{m}$, with $\beta$ the price sensitivity\\
+$\Bcal$, $W_\theta$, $\underline\beta$, $\overline\beta$, $D_{\Bcal}$ & parameter set of Assumption \ref{ass:param}, its bounds, and its diameter\\
+$p_t$, $\widehat p_t$, $\Delta p_t$, $p_t^*$ & posted price, greedy price $P_t(\eta_t)$, exploration shock, and myopically optimal price $P_t(\eta^*)$\\
+$u_t(p;\eta)$, $\widetilde x_{t,i}$, $\widetilde X_t$ & utilities $x_{t,i}^\top\theta-\beta p_{t,i}$ with $u_{t,0}=0$, the stacked vectors $(x_{t,i}^\top,-p_{t,i})^\top$ with $\widetilde x_{t,0}=0$, so that $u_t(p_t;\eta)=\widetilde X_t\eta$\\
+$Y_t$, $e_{Y_t}$ & consumer's choice in $\{0,1,\ldots,k_t\}$ and the corresponding unit vector\\
+$\mathcal F_t$, $\mathcal H_t$, $\mathcal G_t$ & information after period $t$, before the shock of period $t$, and after it, with $\mathcal F_{t-1}\subseteq\mathcal H_t\subseteq\mathcal G_t\subseteq\mathcal F_t$\\
+$\Reg(T)$ & expected cumulative regret \eqref{eq:regret}\\
+\end{longtable}
+
+\begin{longtable}{@{}p{0.24\textwidth}@{\hspace{0.015\textwidth}}p{0.745\textwidth}@{}}
+\multicolumn{2}{@{}l}{\textbf{Choice model and reduced profit}}\\*
+\hline
+$\Delta_k$, $\ri(\Delta_k)$, $\mathcal Q_t$ & probability simplex in $\R^{k+1}$, its relative interior, and the reduced feasible set $\ri(\Delta_{k_t})$\\
+$V_i$, $V_i'$, $V_i''$ & perturbation function of alternative $i$ and its derivatives (Assumption \ref{ass:legendre})\\
+$q_t(u)$, $h_t(u)$, $\lambda$ & choice probabilities \eqref{eq:choice}, value function of the consumer's problem \eqref{eq:welfare}, and the multiplier of the consumer's KKT system \eqref{eq:choice-kkt}\\
+$J(u)$, $v$ & Jacobian $\nabla_u q_t(u)=\diag(v)-\dfrac{vv^\top}{\one^\top v}$ with $v_i=1/V_i''(q_{t,i})$ (Proposition \ref{prop:FYE})\\
+$R_t(p;\eta)$ & single-period expected profit \eqref{eq:revenue}\\
+$b_t$, $F_t(q;b)$, $\Phi(q)$ & $b_t=\dbinom{0}{X_t\theta-\beta c_t}$, $\Phi(q)=-\sum_{i=1}^{k}q_iV_i'(q_i)+(1-q_0) V_0'(q_0)$, and the reduced profit $\beta R_t(q;\eta)=F_t(q;b)=b_t^\top q+\Phi(q)$\\
+$\widehat q_t(\eta)$, $P_t(\eta)$ & maximizer of $F_t(\cdot;b_t)$ over $\ri(\Delta_{k_t})$ and the greedy price recovered from it through \eqref{eq:price-recovery}, with the markup formula \eqref{eq:markup} (Proposition \ref{prop:revenue_max})\\
+$\phi_i$, $\phi_0$, $A_i$, $A_0$, $\kappa_R(I)$ & curvature functions of Assumptions \ref{ass:concavity} and \ref{ass:curvature}, and the curvature constant on a compact interval $I$\\
+$\psi_i$, $\psi_0$ & revenue contributions $-zV_i'(z)$ and $(1-z)V_0'(z)$ of a single coordinate (Lemmas \ref{lemma:endpoints} and \ref{lemma:eps_g})\\
+\end{longtable}
+
+\begin{longtable}{@{}p{0.24\textwidth}@{\hspace{0.015\textwidth}}p{0.745\textwidth}@{}}
+\multicolumn{2}{@{}l}{\textbf{Algorithm and estimation}}\\*
+\hline
+$\FYL_t(\eta)$ & Fenchel--Young loss $h_t(\widetilde X_t\eta)-e_{Y_t}^\top\widetilde X_t\eta$ \eqref{eq:fy}\\
+$g_t$, $Q_t$, $s_t^*$ & gradient and Hessian of $\FYL_t$ at $\eta_t$, and its gradient at $\eta^*$\\
+$G_t$ & design matrix $\sum_{i=1}^{k_t}\widetilde x_{t,i}\widetilde x_{t,i}^\top$ (Proposition \ref{prop:FY_grad_Hesse})\\
+$H_t$, $\lambda_0$, $\Pi_{\Bcal}^{H_t}$ & preconditioner $\lambda_0 I+\sum_{\tau\le t}Q_\tau$, its regularizer, and the projection onto $\Bcal$ in the norm $\|\cdot\|_{H_t}$ \eqref{eq:update}\\
+$\mu$ & curvature parameter $\kappa_-/(2\kappa_+)$ of the update \eqref{eq:kappa-constants}\\
+$\varepsilon$, $\delta_t$, $\xi_{t,i}$ & share floor in the pricing subproblem, shock magnitude $\alpha_g\min\{1,(m/t)^{1/4}\}$ \eqref{eq:shock}, and the random signs of the shocks\\
+$d_t$, $a_{t,i}$, $\Delta\beta_t$ & estimation error $\eta_t-\eta^*$, feature error $x_{t,i}^\top(\theta_t-\theta^*)$, and price-sensitivity error $\beta_t-\beta^*$ (Section \ref{sec:sketch})\\
+$Z_T$, $L_T$ & cumulative squared utility prediction error $\sum_{t\le T}d_t^\top G_t d_t$ \eqref{eq:ZT} and the signed cumulative excess loss $\sum_{t\le T}(\FYL_t(\eta_t)-\FYL_t(\eta^*))$\\
+$q_t^*$, $M_t$ & true choice probabilities $q_t(\widetilde X_t\eta^*)$ and the martingale difference $s_t^{*\top}d_t$ (Lemma \ref{lemma:M_t})\\
+\end{longtable}
+
+\begin{longtable}{@{}p{0.24\textwidth}@{\hspace{0.015\textwidth}}p{0.745\textwidth}@{}}
+\multicolumn{2}{@{}l}{\textbf{Constants of the analysis}}\\*
+\hline
+$B_{\mathrm{lin}}$ & $W_\theta+\overline\beta C$, a bound on the linear coefficients $|b_i|$, see \eqref{eq:b-bound}\\
+$\varepsilon_g$, $I_g$ & uniform interior margin of the revenue maximizer and the interval $[\varepsilon_g,1-\varepsilon_g]$ (Proposition \ref{prop:revenue_max}, Lemma \ref{lemma:eps_g})\\
+$M_{1,g}$, $m_{2,g}$, $M_{2,g}$ & bounds on $|V_i'|$ and on $V_i''$ over $I_g$\\
+$\alpha_g$, $p_g$, $p_{\max}$, $U_{\max}$ & minimal markup, bound on greedy prices, bound on posted prices, and bound on utilities, \eqref{eq:price-constants} and Lemma \ref{lemma:price_utility_bound}\\
+$\mathcal U_S$, $\varepsilon_a$, $I_a$ & box of bounded utilities for assortment $S$, uniform interior margin of the choice probabilities on these boxes, and the interval $[\varepsilon_a,1-\varepsilon_a]$, \eqref{eq:eps_a} and Lemma \ref{lemma:eps_a}\\
+$m_{2,a}$, $M_{2,a}$, $v_{\min}$, $v_{\max}$, $\kappa_-$, $\kappa_+$ & bounds on $V_i''$ over $I_a$, the resulting bounds on $v_i$, and the Hessian constants in $\kappa_-G_t\preceq Q_t\preceq\kappa_+G_t$, \eqref{eq:kappa-constants} and Proposition \ref{prop:FY_grad_Hesse}\\
+$C_1$, $C_2$ & smoothness constant of $R_t$ in $p$ (Lemma \ref{lemma: R_Lipschitz}) and stability constant of $P_t$ in $\eta$ (Lemma \ref{lemma:P_Lipschitz})\\
+$\kappa_{R,g}$, $L_{2,a}$, $B_v$, $L_J$ & curvature constant $\kappa_R(I_g)$, and Lipschitz constants of $V_i''$, $v$, and $J$ over $I_a$ (Lemma \ref{lemma:choice_regularity})\\
+$C_Z$, $\mathcal K(T)$, $\overline{\mathcal K}(T)$ & $\mu\kappa_-/2$ and the upper bounds on the cumulative loss difference, see \eqref{eq:regret-constants}, Lemma \ref{lemma:ons_sum}, and \eqref{eq:tot_error_UB}\\
+$B_M$, $\rho_0$ & bound on $|M_t|$ and exponent of the concentration bound, see \eqref{eq:regret-constants} and Lemmas \ref{lemma:M_t} and \ref{lemma:sum_M_t}\\
+$c_K$, $C_P$, $C_R$ & constants of the prediction-error bound \eqref{eq:CP-def} and of the regret bound \eqref{eq:CR-def} (Lemma \ref{lemma:ZT_est} and Theorem \ref{thm:tighter_regret})\\
+\end{longtable}
+}
+
+
+
+\end{document}
