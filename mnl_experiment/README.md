@@ -10,6 +10,8 @@
 
 图中横轴为对数，纵轴为线性。每个面板的参考曲线 $C\sqrt T$ 通过该面板的首个均值点，即 $C=\overline{\mathrm{Reg}}(10{,}000)/100$。
 
+单面板图沿用这组坐标轴。统一参考曲线在 $T=10{,}000$ 处经过三个维度的平均累计遗憾的算术平均值，得到 $C\approx 0.360815$。
+
 ## 复现
 
 在仓库根目录使用 Python 3.12。原始数组留在合成数据分支，其生成脚本能按原种子重建同一份数据。[合成数据提交](https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/6f60fe47f75dd5e9dbb88979fd4887fcbcaffafa/data_synthesis)
@@ -30,6 +32,12 @@ cp /tmp/mnl-run.log /tmp/mnl-results/run.log
 
 运行前确认输出目录尚不存在。可追加 `--smoke`，每个维度运行 2 条 512 步的轨迹。正式运行使用的特征文件与数据提交中的 Git LFS 指针逐一核对了 SHA-256，`metadata.json` 与数据提交逐字节一致。
 
+使用已保存的汇总数据生成单面板图。
+
+```bash
+python -m mnl_experiment.plot_combined mnl_experiment/results/regret_summary.csv
+```
+
 | 文件 | SHA-256 |
 | --- | --- |
 | `x_d2.npy` | `13aedf02d218341000876fba66db1607b65c31505402127fad7041028e10d61d` |
@@ -47,6 +55,7 @@ cp /tmp/mnl-run.log /tmp/mnl-results/run.log
 验算将定价与截断单纯形数值优化对照，并用有限差分检查梯度和 Hessian。对每个维度取一条 64 步的测试轨迹，与独立的 SciPy 求解逐步对照，累计遗憾最大绝对差为 $1.0\times10^{-7}$，参数估计最大绝对差为 $6.6\times10^{-7}$。[验算脚本](verify.py)
 
 - [`mnl_regret.png`](results/mnl_regret.png) 和 [`mnl_regret.pdf`](results/mnl_regret.pdf) 为三面板图。
+- [`mnl_regret_combined.png`](results/mnl_regret_combined.png) 和 [`mnl_regret_combined.eps`](results/mnl_regret_combined.eps) 为单面板图。
 - [`regret_runs.csv`](results/regret_runs.csv) 保存 1,260 条逐次累计遗憾记录。
 - [`regret_summary.csv`](results/regret_summary.csv) 保存 63 条汇总记录，包括均值、样本标准差、标准误和参考曲线值。
 - [`config.json`](results/config.json) 和 [`run.log`](results/run.log) 保存完整运行配置和日志。
