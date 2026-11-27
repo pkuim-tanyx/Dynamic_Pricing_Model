@@ -1,0 +1,57 @@
+{
+  "paper_appendix": "Appendix D, PDF page 38",
+  "T": 1000000,
+  "N": 10,
+  "d": 2,
+  "x_shape": [
+    1000000,
+    10,
+    2
+  ],
+  "x_dtype": "float32",
+  "theta_star": [
+    -1.649421725004112,
+    -0.18796003164315178
+  ],
+  "beta_star": 1.452463147771448,
+  "parameter_source": {
+    "repo_path": "data_synthesis/metadata.json",
+    "group": "2",
+    "sha256": "cc00c7c273cde15fce498f715fb549f60152f664a1a09646e6ed83962c6dc98f"
+  },
+  "numpy_version": "2.3.5",
+  "chunk_steps": 10000,
+  "feature_sets": {
+    "exponential": {
+      "x_file": "x_exponential_d2.npy",
+      "feature_formula": "Z / ||Z||_2 with independent Exp(scale=1) coordinates",
+      "independent_across": [
+        "time steps",
+        "products",
+        "coordinates before normalization"
+      ],
+      "scale": 1.0,
+      "seed": 20261126,
+      "bit_generator": "PCG64",
+      "spawn_key": [
+        2,
+        3
+      ]
+    },
+    "adversarial": {
+      "x_file": "x_adversarial_d2.npy",
+      "epoch_rule": "For 1-based t, epoch k spans 2^(k-1) to min(2^k-1, T)",
+      "odd_epoch_feature": [
+        1,
+        0
+      ],
+      "even_epoch_feature": [
+        0,
+        1
+      ],
+      "same_context_for_all_products_per_step": true,
+      "seed": null
+    }
+  },
+  "reproduction_command_from_repo_root": "python -B data_synthesis/generate_appendix_d_data.py --output-dir /tmp/dynamic-pricing-appendix-d-d2"
+}
