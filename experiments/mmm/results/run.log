@@ -1,0 +1,62 @@
+MMM starts: 20 replicates per dimension, 1,000,000 periods each, 2 worker(s), epsilon_g=0.0005, alpha_g=0.001
+d=50 replicate=01 final_regret=139.1195046793 elapsed_seconds=37.7
+d=50 replicate=02 final_regret=132.7705972005 elapsed_seconds=44.4
+d=50 replicate=04 final_regret=133.9452421076 elapsed_seconds=75.3
+d=50 replicate=03 final_regret=141.2842161810 elapsed_seconds=79.3
+d=50 replicate=05 final_regret=137.7936128169 elapsed_seconds=109.8
+d=50 replicate=06 final_regret=134.9482764966 elapsed_seconds=110.8
+d=50 replicate=07 final_regret=134.3409627393 elapsed_seconds=144.9
+d=50 replicate=08 final_regret=137.4950296301 elapsed_seconds=145.9
+d=50 replicate=09 final_regret=131.9531470866 elapsed_seconds=179.5
+d=50 replicate=10 final_regret=137.4866404555 elapsed_seconds=181.0
+d=50 replicate=11 final_regret=143.8639471067 elapsed_seconds=214.5
+d=50 replicate=12 final_regret=134.7692060564 elapsed_seconds=214.7
+d=50 replicate=14 final_regret=134.9076043642 elapsed_seconds=248.6
+d=50 replicate=13 final_regret=143.8830329228 elapsed_seconds=249.2
+d=50 replicate=16 final_regret=135.4788272739 elapsed_seconds=284.9
+d=50 replicate=15 final_regret=136.7673989523 elapsed_seconds=284.9
+d=50 replicate=17 final_regret=143.0064627677 elapsed_seconds=318.1
+d=50 replicate=18 final_regret=130.3912851593 elapsed_seconds=318.4
+d=50 replicate=19 final_regret=131.2352638705 elapsed_seconds=351.8
+d=50 replicate=20 final_regret=139.5783658816 elapsed_seconds=352.5
+d=10 replicate=02 final_regret=94.6474974470 elapsed_seconds=357.2
+d=10 replicate=01 final_regret=98.5873939851 elapsed_seconds=357.2
+d=10 replicate=04 final_regret=96.1418219717 elapsed_seconds=361.9
+d=10 replicate=03 final_regret=89.3202372134 elapsed_seconds=361.9
+d=10 replicate=06 final_regret=94.4093471020 elapsed_seconds=366.6
+d=10 replicate=05 final_regret=95.1648333924 elapsed_seconds=366.6
+d=10 replicate=07 final_regret=94.2977983500 elapsed_seconds=371.2
+d=10 replicate=08 final_regret=95.1307867140 elapsed_seconds=371.2
+d=10 replicate=09 final_regret=95.5425700896 elapsed_seconds=375.9
+d=10 replicate=10 final_regret=88.3199257277 elapsed_seconds=375.9
+d=10 replicate=11 final_regret=88.7492282644 elapsed_seconds=380.9
+d=10 replicate=12 final_regret=83.5045417141 elapsed_seconds=380.9
+d=10 replicate=14 final_regret=87.5320513187 elapsed_seconds=386.0
+d=10 replicate=13 final_regret=105.7406143984 elapsed_seconds=386.1
+d=10 replicate=15 final_regret=92.5104308310 elapsed_seconds=391.1
+d=10 replicate=16 final_regret=95.8595334170 elapsed_seconds=391.1
+d=10 replicate=17 final_regret=94.3177305840 elapsed_seconds=395.7
+d=10 replicate=18 final_regret=97.2336501482 elapsed_seconds=395.7
+d=10 replicate=19 final_regret=84.8216068297 elapsed_seconds=400.4
+d=10 replicate=20 final_regret=96.0734983392 elapsed_seconds=400.5
+d= 2 replicate=01 final_regret=57.4262597564 elapsed_seconds=403.9
+d= 2 replicate=02 final_regret=47.8882819213 elapsed_seconds=403.9
+d= 2 replicate=03 final_regret=49.6218373073 elapsed_seconds=407.2
+d= 2 replicate=04 final_regret=57.1600705144 elapsed_seconds=407.2
+d= 2 replicate=05 final_regret=49.0885512584 elapsed_seconds=410.6
+d= 2 replicate=06 final_regret=53.2515729887 elapsed_seconds=410.6
+d= 2 replicate=07 final_regret=62.2308277920 elapsed_seconds=413.9
+d= 2 replicate=08 final_regret=46.2020244420 elapsed_seconds=413.9
+d= 2 replicate=09 final_regret=56.3888963032 elapsed_seconds=417.2
+d= 2 replicate=10 final_regret=53.7165939088 elapsed_seconds=417.2
+d= 2 replicate=11 final_regret=58.3805145644 elapsed_seconds=421.1
+d= 2 replicate=12 final_regret=53.5572666274 elapsed_seconds=421.2
+d= 2 replicate=13 final_regret=56.3989564067 elapsed_seconds=424.4
+d= 2 replicate=14 final_regret=62.2908070490 elapsed_seconds=424.5
+d= 2 replicate=15 final_regret=61.3866361826 elapsed_seconds=427.6
+d= 2 replicate=16 final_regret=49.4425598378 elapsed_seconds=427.8
+d= 2 replicate=17 final_regret=45.5511236524 elapsed_seconds=430.9
+d= 2 replicate=18 final_regret=50.7298906286 elapsed_seconds=431.0
+d= 2 replicate=19 final_regret=52.1182789649 elapsed_seconds=434.2
+d= 2 replicate=20 final_regret=46.4181865650 elapsed_seconds=434.3
+MMM finished in 434.3 seconds

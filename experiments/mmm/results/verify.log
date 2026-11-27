@@ -1,0 +1,4 @@
+MMM choice, greedy pricing, interior margin, derivatives and metric projection passed.
+d=2: max checkpoint regret difference 4.17e-14, max estimate difference 3.95e-14.
+d=10: max checkpoint regret difference 2.89e-14, max estimate difference 1.53e-14.
+d=50: max checkpoint regret difference 2.42e-14, max estimate difference 7.11e-15.
