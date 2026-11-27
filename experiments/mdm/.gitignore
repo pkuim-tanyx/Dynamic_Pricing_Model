@@ -1,0 +1,3 @@
+__pycache__/
+.regret_runs.partial.csv.tmp
+regret_runs.partial.csv

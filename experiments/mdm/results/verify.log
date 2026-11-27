@@ -1,0 +1,39 @@
+Command: OPENBLAS_NUM_THREADS=1 /tmp/mdm-venv/bin/python -m experiments.mdm.verify
+Hessian-metric projection passed.
+logistic choice, greedy pricing and FY derivatives passed. Minimum corner share 1.33498284403e-05 exceeds epsilon_g 1e-05.
+d=2 max regret error 2.73e-13, max estimate error 3.11e-15; prefix check passed.
+d=10 max regret error 1.07e-13, max estimate error 4.00e-15; prefix check passed.
+d=50 max regret error 3.33e-14, max estimate error 1.20e-14; prefix check passed.
+gumbel choice, greedy pricing and FY derivatives passed. Minimum corner share 1.10632574409e-05 exceeds epsilon_g 1e-05.
+d=2 max regret error 1.25e-13, max estimate error 4.44e-15; prefix check passed.
+d=10 max regret error 5.95e-14, max estimate error 4.00e-15; prefix check passed.
+d=50 max regret error 1.43e-13, max estimate error 7.49e-15; prefix check passed.
+gaussian choice, greedy pricing and FY derivatives passed. Minimum corner share 1.71703647591e-24 exceeds epsilon_g 1e-24.
+d=2 max regret error 9.33e-14, max estimate error 2.66e-15; prefix check passed.
+d=10 max regret error 7.59e-14, max estimate error 2.62e-14; prefix check passed.
+d=50 max regret error 9.68e-14, max estimate error 5.55e-15; prefix check passed.
+
+SHA-256 of the simulation source used in all three runs:
+1be7701e2821b1c5d38846296b0e6104c9b5b77e6ab1cf5ed1c9d5986ce5efce  experiments/mdm/model.py
+37ca42ae2e955bf8971f06c9c78ec0a947c60b1f26dc399fed96c8a3072f04e7  experiments/mdm/kernel.py
+6d387639f20b091f2347b3e740901d1384faa3ff23cf199c65c5d1cc6867ffcb  experiments/mdm/run.py
+
+Runner prefix check: independently regenerated streams produce bitwise-identical checkpoint regrets for all 3 distributions and dimensions.
+
+Runner resume check: a restarted Logistic smoke run produced byte-identical raw and summary CSV files.
+
+Full-run artifact checks:
+logistic: verified 1260 raw records, 63 summaries and 6 figure files. C=0.324067375959
+  d= 2: initial=26.1985, final=51.8310, SE=1.6773
+  d=10: initial=36.4191, final=70.4086, SE=2.0157
+  d=50: initial=34.6026, final=72.3320, SE=1.8800
+gumbel: verified 1260 raw records, 63 summaries and 6 figure files. C=0.325100895594
+  d= 2: initial=25.2801, final=46.4290, SE=1.2948
+  d=10: initial=37.9578, final=70.3829, SE=1.9516
+  d=50: initial=34.2924, final=76.0856, SE=1.8353
+gaussian: verified 1260 raw records, 63 summaries and 6 figure files. C=0.320498293108
+  d= 2: initial=22.1289, final=39.3545, SE=0.8635
+  d=10: initial=37.9647, final=67.5689, SE=1.5166
+  d=50: initial=36.0559, final=77.3859, SE=1.3168
+Verified the coordinate scales, styles, checkpoints and reference curve for both panels in all three distributions.
+All nine EPS files passed Ghostscript validation.
