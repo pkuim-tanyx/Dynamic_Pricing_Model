@@ -1,6 +1,6 @@
 x_d2.npy filter=lfs diff=lfs merge=lfs -text
 x_d10.npy filter=lfs diff=lfs merge=lfs -text
 x_d50.npy filter=lfs diff=lfs merge=lfs -text
-appendix_d_d2/x_adversarial_d2.npy filter=lfs diff=lfs merge=lfs -text
-appendix_d_d2/x_exponential_d2.npy filter=lfs diff=lfs merge=lfs -text
-uniform_d2/x_uniform_d2.npy filter=lfs diff=lfs merge=lfs -text
+non_gaussian_d2/x_adversarial_d2.npy filter=lfs diff=lfs merge=lfs -text
+non_gaussian_d2/x_exponential_d2.npy filter=lfs diff=lfs merge=lfs -text
+non_gaussian_d2/x_uniform_d2.npy filter=lfs diff=lfs merge=lfs -text

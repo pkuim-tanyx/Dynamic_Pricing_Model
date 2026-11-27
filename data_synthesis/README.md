@@ -8,4 +8,12 @@
 python data_synthesis/generate_data.py --seed 20261126 --output-dir /tmp/dynamic-pricing-data-20261126
 ```
 
-三个数组通过 Git LFS 保存。如果检出后只有 LFS 指针，在仓库根目录运行 `git lfs pull`。可用 `numpy.load(path, mmap_mode="r")` 分批读取数组。
+## d=2 非正态特征
+
+`non_gaussian_d2/` 包含指数、对抗和均匀三个特征数组。它们共用正态组 `groups["2"]` 的真实参数。该目录下的 `metadata.json` 记录各组文件名、生成规则、随机流和共同配置。使用 NumPy 2.3.5，从仓库根目录运行下列命令可在新目录中复现三组数据及合并的元数据。
+
+```sh
+python -B data_synthesis/generate_non_gaussian_d2_data.py --output-dir /tmp/dynamic-pricing-non-gaussian-d2
+```
+
+所有特征数组均通过 Git LFS 保存。如果检出后只有 LFS 指针，在仓库根目录运行 `git lfs pull`。可用 `numpy.load(path, mmap_mode="r")` 分批读取数组。
