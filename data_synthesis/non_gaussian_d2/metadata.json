@@ -1,5 +1,4 @@
 {
-  "paper_appendix": "Appendix D, PDF page 38",
   "T": 1000000,
   "N": 10,
   "d": 2,
@@ -23,6 +22,7 @@
   "chunk_steps": 10000,
   "feature_sets": {
     "exponential": {
+      "paper_appendix": "Appendix D, PDF page 38",
       "x_file": "x_exponential_d2.npy",
       "feature_formula": "Z / ||Z||_2 with independent Exp(scale=1) coordinates",
       "independent_across": [
@@ -39,6 +39,7 @@
       ]
     },
     "adversarial": {
+      "paper_appendix": "Appendix D, PDF page 38",
       "x_file": "x_adversarial_d2.npy",
       "epoch_rule": "For 1-based t, epoch k spans 2^(k-1) to min(2^k-1, T)",
       "odd_epoch_feature": [
@@ -51,7 +52,26 @@
       ],
       "same_context_for_all_products_per_step": true,
       "seed": null
+    },
+    "uniform": {
+      "x_file": "x_uniform_d2.npy",
+      "feature_formula": "U / ||U||_2 with independent U[-1, 1] coordinates",
+      "uniform_bounds": [
+        -1.0,
+        1.0
+      ],
+      "independent_across": [
+        "time steps",
+        "products",
+        "coordinates before normalization"
+      ],
+      "seed": 20261126,
+      "bit_generator": "PCG64",
+      "spawn_key": [
+        2,
+        4
+      ]
     }
   },
-  "reproduction_command_from_repo_root": "python -B data_synthesis/generate_appendix_d_data.py --output-dir /tmp/dynamic-pricing-appendix-d-d2"
+  "reproduction_command_from_repo_root": "python -B data_synthesis/generate_non_gaussian_d2_data.py --output-dir /tmp/dynamic-pricing-non-gaussian-d2"
 }
