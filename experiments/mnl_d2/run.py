@@ -1,4 +1,4 @@
-"""Run the full d=2 MNL experiment on the three checked-in feature arrays."""
+"""Run the d=2 MNL experiment on the selected checked-in feature arrays."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -22,7 +22,9 @@ FEATURES = {
     "gaussian": ("x_d2.npy", "13aedf02d218341000876fba66db1607b65c31505402127fad7041028e10d61d"),
     "exponential": ("non_gaussian_d2/x_exponential_d2.npy", "c4910c7e211d34574542ef1ee4cddb5b6ecbf2c1d1de89934664844a02f42667"),
     "adversarial": ("non_gaussian_d2/x_adversarial_d2.npy", "ca2d4cee7723d3c3637044096d1153f3560b8f51e27027e70a3e81895f48ffb6"),
+    "uniform": ("non_gaussian_d2/x_uniform_d2.npy", "5cab78d3e41d33a578194235f929c7320b38daf182764ceb6933a14dd08ea8de"),
 }
+DEFAULT_FEATURES = ("gaussian", "exponential", "adversarial")
 HORIZONS = range(10_000, 1_000_001, 49_500)
 REPLICATES = 20
 SEED = 20261127
@@ -68,6 +70,7 @@ def load_simulator(directory, compiler):
 
 
 def run_experiment(args, simulator):
+    selected_features = {name: FEATURES[name] for name in args.features}
     theta_beta = json.loads((DATA / "metadata.json").read_text())["groups"]["2"]
     theta_star = theta_beta["theta_star"]
     beta_star = theta_beta["beta_star"]
@@ -97,7 +100,7 @@ def run_experiment(args, simulator):
         "horizon_sampling": "checkpoints in each shared million-period trajectory",
         "feature_sampling": "same random draws across feature sets for each replicate",
         "historical_experiment_commit": "c8bb30d780dcb24af91fdd844b383c64eec55e3b",
-        "features": {name: {"path": path, "sha256": digest} for name, (path, digest) in FEATURES.items()},
+        "features": {name: {"path": path, "sha256": digest} for name, (path, digest) in selected_features.items()},
         "numpy_version": np.__version__, "python_version": platform.python_version(),
         "compiler": subprocess.check_output([args.compiler, "--version"], text=True).splitlines()[0],
         "build_flags": BUILD_FLAGS, "workers": args.workers,
@@ -108,7 +111,7 @@ def run_experiment(args, simulator):
         writer = csv.writer(raw, lineterminator="\n")
         writer.writerow(["feature", "horizon", "replicate", "seed", "regret",
                          "theta_next_1", "theta_next_2", "beta_next", "minimum_period_gap"])
-        for feature, (path, digest) in FEATURES.items():
+        for feature, (path, digest) in selected_features.items():
             features = read_features(args.data_dir / path, digest)
             attractions = np.exp(features[:, :, 0].astype(np.float64) * theta_star[0]
                                  + features[:, :, 1].astype(np.float64) * theta_star[1])
@@ -144,9 +147,12 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--compiler", default="g++")
+    parser.add_argument("--features", nargs="+", choices=FEATURES, default=DEFAULT_FEATURES)
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")
+    if len(set(args.features)) != len(args.features):
+        parser.error("--features must not contain duplicates")
     with tempfile.TemporaryDirectory(prefix="mnl-d2-build-") as temporary:
         simulator = load_simulator(Path(temporary), args.compiler)
         args.output_dir.mkdir(parents=True, exist_ok=False)

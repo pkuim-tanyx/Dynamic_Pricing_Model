@@ -1,0 +1,85 @@
+{
+  "model": "MNL",
+  "d": 2,
+  "N": 10,
+  "K": 5,
+  "unit_cost": 0.0,
+  "theta_initial": [
+    0.0,
+    0.0
+  ],
+  "beta_initial": 1.0,
+  "theta_star": [
+    -1.649421725004112,
+    -0.18796003164315178
+  ],
+  "beta_star": 1.452463147771448,
+  "theta_radius": 5.0,
+  "beta_bounds": [
+    1.0,
+    2.0
+  ],
+  "lambda_0": 1.0,
+  "mu": 0.1,
+  "norm_tolerance": 1e-07,
+  "epsilon": 7.32685440255835e-06,
+  "epsilon_g": 7.32685440255835e-06,
+  "alpha_g": 7.326908085747116e-06,
+  "horizons": [
+    10000,
+    59500,
+    109000,
+    158500,
+    208000,
+    257500,
+    307000,
+    356500,
+    406000,
+    455500,
+    505000,
+    554500,
+    604000,
+    653500,
+    703000,
+    752500,
+    802000,
+    851500,
+    901000,
+    950500,
+    1000000
+  ],
+  "replicates_per_horizon": 20,
+  "seed": 20261127,
+  "random_generator": "NumPy PCG64",
+  "spawn_key": [
+    "dimension",
+    "one-based replicate",
+    "stream"
+  ],
+  "streams": {
+    "0": "assortments",
+    "1": "independent shock signs",
+    "2": "customer choice"
+  },
+  "horizon_sampling": "checkpoints in each shared million-period trajectory",
+  "feature_sampling": "same random draws across feature sets for each replicate",
+  "historical_experiment_commit": "c8bb30d780dcb24af91fdd844b383c64eec55e3b",
+  "features": {
+    "uniform": {
+      "path": "non_gaussian_d2/x_uniform_d2.npy",
+      "sha256": "5cab78d3e41d33a578194235f929c7320b38daf182764ceb6933a14dd08ea8de"
+    }
+  },
+  "numpy_version": "2.3.5",
+  "python_version": "3.12.14",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "build_flags": [
+    "-O3",
+    "-std=c++17",
+    "-Wall",
+    "-Wextra",
+    "-shared",
+    "-fPIC"
+  ],
+  "workers": 2
+}

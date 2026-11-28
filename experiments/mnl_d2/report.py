@@ -28,12 +28,12 @@ COMPARISON_STYLES = {
     "gaussian": ("Gaussian", "#0072b2", "o", "-"),
     "exponential": ("Exponential", "#d55e00", "s", "--"),
     "adversarial": ("Adversarial", "#007f5f", "^", "-."),
+    "uniform": ("Uniform", "#007f5f", "^", "-."),
 }
 
 
 def summarize_runs(path):
     groups = {}
-    allowed_features = FEATURE_STYLES.keys() | COMPARISON_STYLES.keys()
     with path.open(newline="", encoding="utf-8") as source:
         runs = csv.DictReader(source)
         required_columns = {"feature", "horizon", "replicate", "seed", "regret"}
@@ -43,7 +43,7 @@ def summarize_runs(path):
             key = row["feature"], int(row["horizon"])
             replicate = int(row["replicate"])
             regret = float(row["regret"])
-            if key[0] not in allowed_features or key[1] not in HORIZONS:
+            if key[0] not in COMPARISON_STYLES or key[1] not in HORIZONS:
                 raise ValueError(f"Unexpected feature/horizon in {path}: {key}")
             values = groups.setdefault(key, {})
             if replicate in values:
@@ -53,12 +53,13 @@ def summarize_runs(path):
             values[replicate] = regret
 
     observed_features = {feature for feature, _ in groups}
-    styles = COMPARISON_STYLES if "adversarial" in observed_features else FEATURE_STYLES
-    if observed_features != styles.keys():
-        raise ValueError(f"Expected features {', '.join(styles)}, got {', '.join(sorted(observed_features))}")
+    third_feature = "adversarial" if "adversarial" in observed_features else "uniform"
+    features = ("gaussian", "exponential", third_feature)
+    if observed_features != set(features):
+        raise ValueError(f"Expected features {', '.join(features)}, got {', '.join(sorted(observed_features))}")
 
     summary = []
-    for feature, horizon in ((feature, horizon) for feature in styles for horizon in HORIZONS):
+    for feature, horizon in ((feature, horizon) for feature in features for horizon in HORIZONS):
         values = groups.get((feature, horizon), {})
         count = len(values)
         if count != REPLICATES:
@@ -147,9 +148,10 @@ def draw_comparison_panel(axis, means, panel, reference_c):
     axis.grid(axis="y", color="#e0e4e8", linewidth=0.7)
     axis.set_axisbelow(True)
 
-    for feature, (label, color, marker, line_style) in COMPARISON_STYLES.items():
+    for feature, regrets in means.items():
+        label, color, marker, line_style = COMPARISON_STYLES[feature]
         axis.plot(
-            HORIZONS, means[feature],
+            HORIZONS, regrets,
             color=color, marker=marker, linestyle=line_style, linewidth=1.7,
             markersize=3.8, markerfacecolor="white", markeredgewidth=1.0,
             label=label, zorder=3,
@@ -172,10 +174,9 @@ def draw_comparison_panel(axis, means, panel, reference_c):
 
 
 def write_comparison_figures(output_dir, summary, reference_c):
-    means = {
-        feature: [row["mean_regret"] for row in summary if row["feature"] == feature]
-        for feature in COMPARISON_STYLES
-    }
+    means = {}
+    for row in summary:
+        means.setdefault(row["feature"], []).append(row["mean_regret"])
     for name, panels in (("combined", (1, 2)), ("panel1", (1,)), ("panel2", (2,))):
         figure = Figure(figsize=(6.2 * len(panels), 4.4), layout="constrained")
         FigureCanvasAgg(figure)
@@ -190,6 +191,10 @@ def write_comparison_figures(output_dir, summary, reference_c):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, help="Directory containing runs.csv")
+    parser.add_argument(
+        "--style", choices=("auto", "historical"), default="auto",
+        help="Use the historical figure style and first-horizon reference for either comparison.",
+    )
     args = parser.parse_args()
     summary = summarize_runs(args.output_dir / "runs.csv")
 
@@ -199,14 +204,16 @@ def main():
         writer.writerows(summary)
 
     reference = {"formula": "C * sqrt(horizon)"}
-    if any(row["feature"] == "adversarial" for row in summary):
+    use_historical_style = args.style == "historical" or any(
+        row["feature"] == "adversarial" for row in summary
+    )
+    if use_historical_style:
         anchor_horizon = HORIZONS[0]
-        anchor_mean = statistics.mean(
-            row["mean_regret"] for row in summary if row["horizon"] == anchor_horizon
-        )
+        anchor_rows = [row for row in summary if row["horizon"] == anchor_horizon]
+        anchor_mean = statistics.mean(row["mean_regret"] for row in anchor_rows)
         reference.update({
             "scaling_rule": "Anchor the reference to the mean of all three feature means at the first horizon.",
-            "anchor_features": list(COMPARISON_STYLES),
+            "anchor_features": [row["feature"] for row in anchor_rows],
         })
         write_figures = write_comparison_figures
     else:

@@ -1,6 +1,6 @@
 # MNL 数值实验 · d=2
 
-实验按 [`requirement.md`](../../requirement.md) 和 [`main_v2.5.tex`](../../main_v2.5.tex) 的 Algorithm 1 比较正态、指数和对抗三种特征。实验数据来自 [`data_synthesis`](../../data_synthesis)，三组共用同一组真实参数 $(\theta^*,\beta^*)=((-1.649421725004112,-0.18796003164315178),1.452463147771448)$。对抗组在第 $k$ 个时期（$2^{k-1}\le t<2^k$）内，所有商品共用一个特征向量，奇数时期用 $(1,0)$，偶数时期用 $(0,1)$。
+实验按 [`requirement.md`](../../requirement.md) 和 [`main_v2.5.tex`](../../main_v2.5.tex) 的 Algorithm 1 运行正态、指数、均匀和对抗特征，分别绘制正态、指数与均匀或对抗特征的对比图。数据来自 [`data_synthesis`](../../data_synthesis)，各组共用同一组真实参数 $(\theta^*,\beta^*)=((-1.649421725004112,-0.18796003164315178),1.452463147771448)$。对抗组在第 $k$ 个时期（$2^{k-1}\le t<2^k$）内，所有商品共用一个特征向量，奇数时期用 $(1,0)$，偶数时期用 $(0,1)$。
 
 ## 实验设计
 
@@ -16,7 +16,28 @@
 
 每步按真实 MNL 概率抽样购买结果，并用估计参数与实际报价计算 Fenchel–Young 梯度和 Hessian。更新在累积 Hessian 度量下投影到参数域。遗憾为真实参数下的最优期望利润减去实际报价的期望利润，再按步累加。
 
-## 实验结果
+## 正态、指数与均匀特征
+
+均匀组使用 `x_uniform_d2.npy` 和种子 `20261127` 独立重跑了 20 条百万步轨迹。正态和指数的 840 条记录直接沿用同一随机流配置下的既有运行，逐行核验一致。对均匀组第一条轨迹的前 10,000 步用 SciPy 独立复算，累计遗憾的绝对差为 $2.97\times10^{-12}$。[正态和指数的原始记录](results_seed_20261127/runs.csv)
+
+| 步数 $T$ | 正态特征 | 指数特征 | 均匀特征 |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 25.83 ± 1.03 | 29.23 ± 1.17 | 27.62 ± 1.26 |
+| 505,000 | 43.79 ± 1.35 | 209.93 ± 9.54 | 46.39 ± 1.35 |
+| 1,000,000 | 47.57 ± 1.45 | 263.42 ± 13.74 | 50.36 ± 1.50 |
+
+表中为均值 ± 标准误。双面板的基本样式沿用 `codex/mnl-numerical-experiment`。双对数面板的 $C\sqrt{T}$ 参考线以 $T=10{,}000$ 时三组均值的算术平均为锚点，$C\approx0.27560077$，图例显示 0.28。[完整统计表](results_uniform_seed_20261127/summary.csv) · [三组原始记录](results_uniform_seed_20261127/runs.csv) · [均匀组配置](results_uniform_seed_20261127/config.json) · [均匀组运行日志](results_uniform_seed_20261127/run.log)
+
+[总图 PNG](results_uniform_seed_20261127/combined.png) · [总图 EPS](results_uniform_seed_20261127/combined.eps) · [面板 1 PNG](results_uniform_seed_20261127/panel1.png) · [面板 1 EPS](results_uniform_seed_20261127/panel1.eps) · [面板 2 PNG](results_uniform_seed_20261127/panel2.png) · [面板 2 EPS](results_uniform_seed_20261127/panel2.eps)
+
+以下命令重新生成三组记录和图件。仅重跑均匀组时，将 `--features gaussian exponential uniform` 改为 `--features uniform`，并将该组记录与已有的正态、指数记录合并后绘图。
+
+```sh
+python -B experiments/mnl_d2/run.py --features gaussian exponential uniform --output-dir /tmp/mnl-d2-uniform-comparison --workers 2
+MPLCONFIGDIR=/tmp/mnl-d2-mpl python -B experiments/mnl_d2/report.py /tmp/mnl-d2-uniform-comparison --style historical
+```
+
+## 正态、指数与对抗特征
 
 表中为累计遗憾的均值 ± 标准误。全部 21 个步数的统计量见 [`summary.csv`](results_seed_20261127/summary.csv)。
 
