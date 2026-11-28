@@ -9,7 +9,9 @@ from pathlib import Path
 
 import matplotlib
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FixedLocator, LogLocator, StrMethodFormatter
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+from matplotlib.ticker import FixedLocator, LogLocator, ScalarFormatter, StrMethodFormatter
 
 matplotlib.use("Agg")
 
@@ -21,10 +23,17 @@ FEATURE_STYLES = {
     "exponential": ("Exponential", "#D55E00", "--", "s"),
     "uniform": ("Uniform", "#009E73", "-.", "^"),
 }
+# Match the line, marker and color assignments in c8bb30d:mnl_experiment/plot_combined.py.
+COMPARISON_STYLES = {
+    "gaussian": ("Gaussian", "#0072b2", "o", "-"),
+    "exponential": ("Exponential", "#d55e00", "s", "--"),
+    "adversarial": ("Adversarial", "#007f5f", "^", "-."),
+}
 
 
 def summarize_runs(path):
-    groups = {(feature, horizon): {} for feature in FEATURE_STYLES for horizon in HORIZONS}
+    groups = {}
+    allowed_features = FEATURE_STYLES.keys() | COMPARISON_STYLES.keys()
     with path.open(newline="", encoding="utf-8") as source:
         runs = csv.DictReader(source)
         required_columns = {"feature", "horizon", "replicate", "seed", "regret"}
@@ -34,16 +43,23 @@ def summarize_runs(path):
             key = row["feature"], int(row["horizon"])
             replicate = int(row["replicate"])
             regret = float(row["regret"])
-            if key not in groups:
+            if key[0] not in allowed_features or key[1] not in HORIZONS:
                 raise ValueError(f"Unexpected feature/horizon in {path}: {key}")
-            if replicate in groups[key]:
+            values = groups.setdefault(key, {})
+            if replicate in values:
                 raise ValueError(f"Duplicate replicate in {path}: {key}, {replicate}")
             if not math.isfinite(regret) or regret <= 0:
                 raise ValueError(f"Invalid cumulative regret in {path}: {key}, {replicate}, {regret}")
-            groups[key][replicate] = regret
+            values[replicate] = regret
+
+    observed_features = {feature for feature, _ in groups}
+    styles = COMPARISON_STYLES if "adversarial" in observed_features else FEATURE_STYLES
+    if observed_features != styles.keys():
+        raise ValueError(f"Expected features {', '.join(styles)}, got {', '.join(sorted(observed_features))}")
 
     summary = []
-    for (feature, horizon), values in groups.items():
+    for feature, horizon in ((feature, horizon) for feature in styles for horizon in HORIZONS):
+        values = groups.get((feature, horizon), {})
         count = len(values)
         if count != REPLICATES:
             raise ValueError(f"Expected {REPLICATES} runs for {(feature, horizon)}, got {count}")
@@ -104,6 +120,73 @@ def save_figure(figure, stem):
     plt.close(figure)
 
 
+def write_original_figures(output_dir, summary, reference_c):
+    plt.rcParams.update({"font.size": 10, "ps.fonttype": 42})
+    figure, panels = plt.subplots(1, 2, figsize=(11.2, 4.5), layout="constrained")
+    figure.suptitle("MNL pricing with two-dimensional features", fontsize=13)
+    draw_panel(panels[0], summary, reference_c, log_regret=False)
+    draw_panel(panels[1], summary, reference_c, log_regret=True)
+    panels[0].set_title("(a) Logarithmic horizon", loc="left", fontsize=11)
+    panels[1].set_title("(b) Logarithmic horizon and regret", loc="left", fontsize=11)
+    save_figure(figure, output_dir / "combined")
+
+    for index, log_regret in enumerate((False, True), start=1):
+        figure, ax = plt.subplots(figsize=(6, 4.5), layout="constrained")
+        ax.set_title("MNL pricing with two-dimensional features", fontsize=12)
+        draw_panel(ax, summary, reference_c, log_regret=log_regret)
+        save_figure(figure, output_dir / f"panel{index}")
+
+
+def draw_comparison_panel(axis, means, panel, reference_c):
+    first, last = HORIZONS[0], HORIZONS[-1]
+    axis.set_xscale("log")
+    axis.set_xlim(first / 1.08, last * 1.08)
+    axis.set_xlabel("Horizon $T$")
+    axis.set_ylabel(r"Mean cumulative regret $\mathrm{Reg}(T)$")
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.grid(axis="y", color="#e0e4e8", linewidth=0.7)
+    axis.set_axisbelow(True)
+
+    for feature, (label, color, marker, line_style) in COMPARISON_STYLES.items():
+        axis.plot(
+            HORIZONS, means[feature],
+            color=color, marker=marker, linestyle=line_style, linewidth=1.7,
+            markersize=3.8, markerfacecolor="white", markeredgewidth=1.0,
+            label=label, zorder=3,
+        )
+    if panel == 1:
+        axis.set_title("(a) Linear regret scale", loc="left")
+        axis.set_ylim(bottom=0)
+    else:
+        axis.set_title("(b) Log regret scale", loc="left")
+        axis.set_yscale("log")
+        axis.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+        axis.yaxis.set_major_formatter(ScalarFormatter())
+        reference_horizons = [first, last]
+        axis.plot(
+            reference_horizons, [reference_c * math.sqrt(horizon) for horizon in reference_horizons],
+            color="#4b4f55", linestyle=":", linewidth=1.8,
+            label=rf"$C\sqrt{{T}}\;(C={reference_c:.2f})$", zorder=2,
+        )
+    axis.legend(loc="upper left", frameon=False, handlelength=3.2)
+
+
+def write_comparison_figures(output_dir, summary, reference_c):
+    means = {
+        feature: [row["mean_regret"] for row in summary if row["feature"] == feature]
+        for feature in COMPARISON_STYLES
+    }
+    for name, panels in (("combined", (1, 2)), ("panel1", (1,)), ("panel2", (2,))):
+        figure = Figure(figsize=(6.2 * len(panels), 4.4), layout="constrained")
+        FigureCanvasAgg(figure)
+        axes = figure.subplots(1, len(panels), squeeze=False)[0]
+        for axis, panel in zip(axes, panels, strict=True):
+            draw_comparison_panel(axis, means, panel, reference_c)
+        figure.savefig(output_dir / f"{name}.png", dpi=300)
+        with matplotlib.rc_context({"ps.fonttype": 42}):
+            figure.savefig(output_dir / f"{name}.eps")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, help="Directory containing runs.csv")
@@ -115,37 +198,39 @@ def main():
         writer.writeheader()
         writer.writerows(summary)
 
-    gaussian_endpoint = next(
-        row["mean_regret"] for row in summary
-        if row["feature"] == "gaussian" and row["horizon"] == HORIZONS[-1]
-    )
-    reference_c = gaussian_endpoint / math.sqrt(HORIZONS[-1])
-    reference = {
-        "formula": "C * sqrt(horizon)",
-        "scaling_rule": "Anchor the reference to the Gaussian mean cumulative regret at the final horizon.",
-        "anchor_feature": "gaussian",
-        "anchor_horizon": HORIZONS[-1],
-        "anchor_mean_regret": gaussian_endpoint,
+    reference = {"formula": "C * sqrt(horizon)"}
+    if any(row["feature"] == "adversarial" for row in summary):
+        anchor_horizon = HORIZONS[0]
+        anchor_mean = statistics.mean(
+            row["mean_regret"] for row in summary if row["horizon"] == anchor_horizon
+        )
+        reference.update({
+            "scaling_rule": "Anchor the reference to the mean of all three feature means at the first horizon.",
+            "anchor_features": list(COMPARISON_STYLES),
+        })
+        write_figures = write_comparison_figures
+    else:
+        anchor_horizon = HORIZONS[-1]
+        anchor_mean = next(
+            row["mean_regret"] for row in summary
+            if row["feature"] == "gaussian" and row["horizon"] == anchor_horizon
+        )
+        reference.update({
+            "scaling_rule": "Anchor the reference to the Gaussian mean cumulative regret at the final horizon.",
+            "anchor_feature": "gaussian",
+        })
+        write_figures = write_original_figures
+
+    reference_c = anchor_mean / math.sqrt(anchor_horizon)
+    reference.update({
+        "anchor_horizon": anchor_horizon,
+        "anchor_mean_regret": anchor_mean,
         "C": reference_c,
-    }
+    })
     (args.output_dir / "reference.json").write_text(
         json.dumps(reference, indent=2) + "\n", encoding="utf-8",
     )
-
-    plt.rcParams.update({"font.size": 10, "ps.fonttype": 42})
-    figure, panels = plt.subplots(1, 2, figsize=(11.2, 4.5), layout="constrained")
-    figure.suptitle("MNL pricing with two-dimensional features", fontsize=13)
-    draw_panel(panels[0], summary, reference_c, log_regret=False)
-    draw_panel(panels[1], summary, reference_c, log_regret=True)
-    panels[0].set_title("(a) Logarithmic horizon", loc="left", fontsize=11)
-    panels[1].set_title("(b) Logarithmic horizon and regret", loc="left", fontsize=11)
-    save_figure(figure, args.output_dir / "combined")
-
-    for index, log_regret in enumerate((False, True), start=1):
-        figure, ax = plt.subplots(figsize=(6, 4.5), layout="constrained")
-        ax.set_title("MNL pricing with two-dimensional features", fontsize=12)
-        draw_panel(ax, summary, reference_c, log_regret=log_regret)
-        save_figure(figure, args.output_dir / f"panel{index}")
+    write_figures(args.output_dir, summary, reference_c)
 
 
 if __name__ == "__main__":

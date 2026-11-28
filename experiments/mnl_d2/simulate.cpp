@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
-#include <random>
 
 namespace {
 constexpr int products = 10;
@@ -28,15 +27,6 @@ const auto assortments = [] {
                         sets[index++] = {a, b, c, d, e};
     return sets;
 }();
-
-const Assortment& draw_assortment(std::mt19937_64& random) {
-    constexpr auto rejection_floor = -std::uint64_t{assortment_count} % assortment_count;
-    std::uint64_t draw;
-    do {
-        draw = random();
-    } while (draw < rejection_floor);
-    return assortments[draw % assortment_count];
-}
 
 // With zero costs, Eq. (12) gives beta*p = 1/q0 = 1 + w for
 // all products. MNL normalization gives w*exp(w) = sum(exp(x*theta))/e.
@@ -63,19 +53,19 @@ extern "C" double mnl_scaled_profit(double attraction) {
 }
 
 extern "C" int mnl_run(const float* features, const double* true_attractions,
-                       const double* shocks, int horizon, std::uint64_t seed,
+                       const double* shocks, const std::uint8_t* assortment_ids,
+                       const std::int8_t* signs, const double* choice_uniforms,
+                       const int* horizons, int horizon_count,
                        double beta_star, double* result) {
     try {
-        std::mt19937_64 random(seed);
         Vector parameter{0.0, 0.0, 1.0};
         Matrix metric{{{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}};
         double regret = 0.0;
         double smallest_gap = std::numeric_limits<double>::infinity();
 
-        for (int t = 0; t < horizon; ++t) {
-            const auto& assortment = draw_assortment(random);
-            const auto signs = random() >> (64 - offered);
-            const double choice_uniform = static_cast<double>(random() >> 11) * 0x1.0p-53;
+        int checkpoint = 0;
+        for (int t = 0; t < horizons[horizon_count - 1]; ++t) {
+            const auto& assortment = assortments[assortment_ids[t]];
             const double beta = parameter[2];
             std::array<Vector, offered> design{};
             Weights estimated_weights{}, true_weights{};
@@ -103,7 +93,7 @@ extern "C" int mnl_run(const float* features, const double* true_attractions,
             double true_total = 1.0;
             double weighted_revenue = 0.0;
             for (int i = 0; i < offered; ++i) {
-                const bool positive = (signs >> i) & 1;
+                const bool positive = signs[t * offered + i] > 0;
                 const double price = greedy_price + (positive ? shock : -shock);
                 design[i][2] = -price;
                 estimated_weights[i] *= positive ? estimated_baseline * estimated_positive
@@ -121,7 +111,7 @@ extern "C" int mnl_run(const float* features, const double* true_attractions,
             regret += gap;
             smallest_gap = std::min(smallest_gap, gap);
 
-            double remaining = choice_uniform * true_total - 1.0;  // outside option first
+            double remaining = choice_uniforms[t] * true_total - 1.0;  // outside option first
             int choice = -1;
             for (int i = 0; remaining >= 0.0 && i < offered; ++i) {
                 choice = i;
@@ -153,11 +143,14 @@ extern "C" int mnl_run(const float* features, const double* true_attractions,
             for (int row = 0; row < dimension; ++row)
                 parameter[row] -= inverse_mu * direction[row];
             parameter = project(metric, parameter);
+            if (t + 1 == horizons[checkpoint]) {
+                double* record = result + 5 * checkpoint;
+                record[0] = regret;
+                std::copy(parameter.begin(), parameter.end(), record + 1);
+                record[4] = smallest_gap;
+                ++checkpoint;
+            }
         }
-
-        result[0] = regret;
-        std::copy(parameter.begin(), parameter.end(), result + 1);
-        result[4] = smallest_gap;
         return 0;
     } catch (...) {
         return 2;

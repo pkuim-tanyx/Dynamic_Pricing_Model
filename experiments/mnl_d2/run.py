@@ -21,11 +21,11 @@ DATA = HERE.parents[1] / "data_synthesis"
 FEATURES = {
     "gaussian": ("x_d2.npy", "13aedf02d218341000876fba66db1607b65c31505402127fad7041028e10d61d"),
     "exponential": ("non_gaussian_d2/x_exponential_d2.npy", "c4910c7e211d34574542ef1ee4cddb5b6ecbf2c1d1de89934664844a02f42667"),
-    "uniform": ("non_gaussian_d2/x_uniform_d2.npy", "5cab78d3e41d33a578194235f929c7320b38daf182764ceb6933a14dd08ea8de"),
+    "adversarial": ("non_gaussian_d2/x_adversarial_d2.npy", "ca2d4cee7723d3c3637044096d1153f3560b8f51e27027e70a3e81895f48ffb6"),
 }
 HORIZONS = range(10_000, 1_000_001, 49_500)
 REPLICATES = 20
-SEED = 20261128
+SEED = 20261127
 THETA_RADIUS = 5.0
 NORM_TOLERANCE = 1e-7
 BUILD_FLAGS = ("-O3", "-std=c++17", "-Wall", "-Wextra", "-shared", "-fPIC")
@@ -56,7 +56,11 @@ def load_simulator(directory, compiler):
         np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS"),
         np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS"),
         np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS"),
-        ctypes.c_int, ctypes.c_uint64, ctypes.c_double,
+        np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
+        np.ctypeslib.ndpointer(dtype=np.int8, flags="C_CONTIGUOUS"),
+        np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS"),
+        np.ctypeslib.ndpointer(dtype=np.intc, flags="C_CONTIGUOUS"),
+        ctypes.c_int, ctypes.c_double,
         np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS"),
     )
     simulator.mnl_run.restype = ctypes.c_int
@@ -67,14 +71,17 @@ def run_experiment(args, simulator):
     theta_beta = json.loads((DATA / "metadata.json").read_text())["groups"]["2"]
     theta_star = theta_beta["theta_star"]
     beta_star = theta_beta["beta_star"]
-    utility_bound = THETA_RADIUS * (1.0 + NORM_TOLERANCE)
+    # Match the nominal MNL constants and exploration of the historical run.
+    utility_bound = THETA_RADIUS
     w_max = simulator.mnl_scaled_profit(5.0 * math.exp(utility_bound))
     epsilon_g = math.exp(-utility_bound - 1.0 - w_max) / (1.0 + w_max)
     alpha_g = 2.0 * epsilon_g * (1.0 / (1.0 - epsilon_g)) / 2.0
     if not 0.0 < epsilon_g < 0.25:
         raise ValueError("Invalid uniform greedy share bound")
-    times = np.arange(1, HORIZONS[-1] + 1, dtype=np.float64)
-    shocks = alpha_g * np.minimum(1.0, (3.0 / times) ** 0.25)
+    horizons = np.array(HORIZONS, dtype=np.intc)
+    steps = HORIZONS[-1]
+    times = np.arange(1, steps + 1, dtype=np.float64)
+    shocks = alpha_g * np.minimum(1.0, np.sqrt(np.sqrt(3.0 / times)))
 
     config = {
         "model": "MNL", "d": 2, "N": 10, "K": 5, "unit_cost": 0.0,
@@ -84,23 +91,18 @@ def run_experiment(args, simulator):
         "lambda_0": 1.0, "mu": 0.1, "norm_tolerance": NORM_TOLERANCE,
         "epsilon": epsilon_g, "epsilon_g": epsilon_g, "alpha_g": alpha_g,
         "horizons": list(HORIZONS), "replicates_per_horizon": REPLICATES,
-        "seed": SEED, "seed_generator": "NumPy SeedSequence(SEED, spawn_key=(horizon_index, replicate_id))",
-        "replicate_rng": "std::mt19937_64, seeds paired across feature distributions",
+        "seed": SEED, "random_generator": "NumPy PCG64",
+        "spawn_key": ["dimension", "one-based replicate", "stream"],
+        "streams": {0: "assortments", 1: "independent shock signs", 2: "customer choice"},
+        "horizon_sampling": "checkpoints in each shared million-period trajectory",
+        "feature_sampling": "same random draws across feature sets for each replicate",
+        "historical_experiment_commit": "c8bb30d780dcb24af91fdd844b383c64eec55e3b",
         "features": {name: {"path": path, "sha256": digest} for name, (path, digest) in FEATURES.items()},
         "numpy_version": np.__version__, "python_version": platform.python_version(),
         "compiler": subprocess.check_output([args.compiler, "--version"], text=True).splitlines()[0],
         "build_flags": BUILD_FLAGS, "workers": args.workers,
     }
     (args.output_dir / "config.json").write_text(json.dumps(config, indent=2) + "\n")
-    jobs = [
-        (horizon, replicate, int(np.random.SeedSequence(SEED, spawn_key=(index, replicate))
-                                .generate_state(1, dtype=np.uint64)[0]))
-        for index, horizon in enumerate(HORIZONS)
-        for replicate in range(1, REPLICATES + 1)
-    ]
-    if len({seed for _, _, seed in jobs}) != len(jobs):
-        raise ValueError("Repeated seeds between horizon-replicate pairs")
-
     started = time.perf_counter()
     with (args.output_dir / "runs.csv").open("w", newline="") as raw, ThreadPoolExecutor(args.workers) as pool:
         writer = csv.writer(raw, lineterminator="\n")
@@ -111,20 +113,29 @@ def run_experiment(args, simulator):
             attractions = np.exp(features[:, :, 0].astype(np.float64) * theta_star[0]
                                  + features[:, :, 1].astype(np.float64) * theta_star[1])
 
-            def simulate(job):
-                horizon, replicate, seed = job
-                output = np.empty(5, dtype=np.float64)
-                status = simulator.mnl_run(features, attractions, shocks, horizon, seed, beta_star, output)
+            def simulate(replicate):
+                assortment_rng, shock_rng, choice_rng = (
+                    np.random.Generator(np.random.PCG64(np.random.SeedSequence(
+                        SEED, spawn_key=(2, replicate, stream),
+                    )))
+                    for stream in range(3)
+                )
+                assortment_ids = assortment_rng.integers(252, size=steps).astype(np.uint8)
+                signs = 2 * shock_rng.integers(2, size=(steps, 5), dtype=np.int8) - 1
+                choice_uniforms = choice_rng.random(steps)
+                output = np.empty((len(horizons), 5), dtype=np.float64)
+                status = simulator.mnl_run(features, attractions, shocks, assortment_ids, signs,
+                                           choice_uniforms, horizons, len(horizons), beta_star, output)
                 if status or not np.isfinite(output).all():
-                    raise RuntimeError(f"Simulation failed: {feature}, T={horizon}, repeat={replicate}, status={status}")
-                return [feature, horizon, replicate, seed, *output.tolist()]
+                    raise RuntimeError(f"Simulation failed: {feature}, repeat={replicate}, status={status}")
+                return output.tolist()
 
-            for row in pool.map(simulate, jobs):
-                writer.writerow(row)
-                if row[2] == REPLICATES:
-                    raw.flush()
-                    print(f"{feature:11} T={row[1]:>7} completed {REPLICATES} replicates "
-                          f"({time.perf_counter() - started:.1f} s elapsed)", flush=True)
+            for replicate, records in enumerate(pool.map(simulate, range(1, REPLICATES + 1)), start=1):
+                for horizon, record in zip(HORIZONS, records, strict=True):
+                    writer.writerow([feature, horizon, replicate, SEED, *record])
+                raw.flush()
+                print(f"{feature:11} replicate {replicate:2}/{REPLICATES} completed {steps} periods "
+                      f"({time.perf_counter() - started:.1f} s elapsed)", flush=True)
 
 
 def main():

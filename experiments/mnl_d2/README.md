@@ -1,58 +1,55 @@
 # MNL 数值实验 · d=2
 
-实验依据根目录的 [`requirement.md`](../../requirement.md)、[`AGENTS.md`](../../AGENTS.md) 和 [`main_v2.5.tex`](../../main_v2.5.tex) 中的 Algorithm 1。输入为 [`data_synthesis`](../../data_synthesis) 中归一化后的正态、指数和均匀特征。三组使用同一组真实参数 $(\theta^*,\beta^*)=((-1.649421725004112,-0.18796003164315178),1.452463147771448)$。
+实验按 [`requirement.md`](../../requirement.md) 和 [`main_v2.5.tex`](../../main_v2.5.tex) 的 Algorithm 1 比较正态、指数和对抗三种特征。实验数据来自 [`data_synthesis`](../../data_synthesis)，三组共用同一组真实参数 $(\theta^*,\beta^*)=((-1.649421725004112,-0.18796003164315178),1.452463147771448)$。对抗组在第 $k$ 个时期（$2^{k-1}\le t<2^k$）内，所有商品共用一个特征向量，奇数时期用 $(1,0)$，偶数时期用 $(0,1)$。
 
 ## 实验设计
 
-- 每步从 $N=10$ 个商品中均匀无放回地抽取 $K=5$ 个商品。特征固定为原始数组中该步、该商品的取值。仓库未指定实验的单位成本，取 $c_{t,i}=0$，从而论文中的收入和利润一致。
-- 运行步数为 $T_j=10000+49500j$，$j=0,\ldots,20$。每个 $T_j$ 独立初始化并运行 20 次，共 1,260 条轨迹、636,300,000 个定价步。每条轨迹从特征数组的第一个时间步开始。三组之间按 $(T_j,\text{重复编号})$ 配对随机种子，比较时复用抽样商品编号、扰动符号及用于抽样购买结果的均匀数。不同 $(T_j,\text{重复编号})$ 的种子互异。
-- 参数域为 $\|\theta\|_2\le 5$、$1\le\beta\le2$，并使用 $\theta_1=(0,0)$、$\beta_1=1$、$H_0=I_3$ 及指定的 $\mu=0.1$。遗憾以相同商品组合上的真实参数最优期望利润减去实际报价的期望利润逐步求和。每个点取 20 次累计遗憾的均值，同时记录样本标准差和标准误。
+- 每步从 10 个商品中均匀无放回抽取 5 个。单位成本取 0，初始化为 $\theta_1=(0,0)$、$\beta_1=1$、$H_0=I_3$，步长参数为 $\mu=0.1$。估计参数在 $\|\theta\|_2\le5$、$1\le\beta\le2$ 的约束内更新。
+- 沿用 `codex/mnl-numerical-experiment` 的根种子 `20261127`、NumPy PCG64、派生键 `(2, 重复编号, 随机流编号)` 和抽样实现。随机流 0、1、2 分别用于商品集合、扰动符号和顾客选择。三组在同一重复编号下使用相同随机流。
+- 每组运行 20 条 1,000,000 步轨迹，在 $T_j=10000+49500j$、$j=0,\dots,20$ 时记录累计遗憾。共运行 60 条轨迹、60,000,000 个定价步，得到 1,260 条记录。不同步数复用同一轨迹的前缀，与旧分支的设计一致。
 
 ## Algorithm 1 的 MNL 实现
 
-对给定参数与商品组合，令 $S=\sum_i\exp(x_i^\top\theta)$，$w=W_0(S/e)$，其中 $W_0$ 为 Lambert W 主支。式 (12) 的最优加价为 $1/(\beta\widehat q_0)$，结合 MNL 归一化得共同最优报价 $(1+w)/\beta$，外部选项份额为 $1/(1+w)$，最优利润为 $w/\beta$。代码用标量 Halley 迭代解 $w\exp(w)=S/e$。
+令 $S=\sum_i\exp(x_i^\top\theta)$，$w=W_0(S/e)$，其中 $W_0$ 为 Lambert W 主支。式 (12) 的最优加价为 $1/(\beta\widehat q_0)$，结合 MNL 归一化得共同最优报价 $(1+w)/\beta$、外部选项份额 $1/(1+w)$ 和最优期望利润 $w/\beta$。C++ 计算核心用 Halley 迭代解 $w\exp(w)=S/e$。
 
-以 $B=5(1+10^{-7})$ 上界 $|x_i^\top\theta|$，其中余量覆盖存储为 `float32` 时的归一化误差。令 $w_{\max}=W_0(5e^{B-1})$。每个最优商品份额均至少为 $\exp(-B-1-w_{\max})/(1+w_{\max})$，外部选项份额也大于这个下界。取该下界为 $\varepsilon_g=\varepsilon=7.326847212274599\times10^{-6}$。因此 MNL 闭式解同时是 Algorithm 1 截断单纯形上的解。由于 $V''(q)=1/q$，有 $m_{2,g}=1/(1-\varepsilon_g)$，式 (13) 给出 $\alpha_g=7.326900895357999\times10^{-6}$。报价独立加上随机正负扰动，幅度为 $\alpha_g\min\{1,(3/t)^{1/4}\}$。
+沿用旧分支按单位范数和 $\|\theta\|_2\le5$ 计算的截断值 $\varepsilon=\varepsilon_g=7.32685440255835\times10^{-6}$。由 $V''(q)=1/q$ 和式 (13)，得到 $\alpha_g=7.326908085747116\times10^{-6}$，报价逐商品独立加上正负扰动，幅度为 $\alpha_g\min\{1,(3/t)^{1/4}\}$。输入文件按 SHA-256 校验，存储范数的校验容差为 $10^{-7}$。
 
-每步按真实 MNL 概率抽样购买结果，用当前估计参数及实际报价计算 Fenchel–Young 梯度和 Hessian。Hessian 为含外部选项的增广特征的概率协方差。代码将 Hessian 累加到 $H_t$，解 Newton 线性系统，再在 $H_t$ 度量下投影到参数域。投影先对 $\beta$ 解析消元，再根据活跃约束求解二维椭圆度量的圆盘投影。
+每步按真实 MNL 概率抽样购买结果，并用估计参数与实际报价计算 Fenchel–Young 梯度和 Hessian。更新在累积 Hessian 度量下投影到参数域。遗憾为真实参数下的最优期望利润减去实际报价的期望利润，再按步累加。
 
 ## 实验结果
 
-表中为 20 次累计遗憾的均值 ± 标准误。全部 21 个步数设定见 [`summary.csv`](results/summary.csv)。
+表中为累计遗憾的均值 ± 标准误。全部 21 个步数的统计量见 [`summary.csv`](results_seed_20261127/summary.csv)。
 
-| 步数 $T$ | 正态特征 | 指数特征 | 均匀特征 |
+| 步数 $T$ | 正态特征 | 指数特征 | 对抗特征 |
 | ---: | ---: | ---: | ---: |
-| 10,000 | 25.51 ± 0.78 | 29.72 ± 1.11 | 24.13 ± 0.72 |
-| 505,000 | 43.01 ± 1.28 | 217.54 ± 7.69 | 43.02 ± 1.24 |
-| 1,000,000 | 47.93 ± 1.24 | 264.22 ± 10.29 | 47.79 ± 1.63 |
+| 10,000 | 25.83 ± 1.03 | 29.23 ± 1.17 | 86.61 ± 1.28 |
+| 505,000 | 43.79 ± 1.35 | 209.93 ± 9.54 | 3,897.79 ± 36.59 |
+| 1,000,000 | 47.57 ± 1.45 | 263.42 ± 13.74 | 9,414.77 ± 95.90 |
 
-在给定特征数组和真实参数下，百万步的指数组平均累计遗憾约为正态组的 5.51 倍，正态组和均匀组的均值相近。每个步数独立重复实验，均值曲线的局部波动包含抽样误差。参考线的 $C=0.047931066723127906$，图例保留两位小数。
+沿用旧双面板图的配色、线型、空心点型和坐标样式。面板 1 使用对数横轴和从零起的线性纵轴，面板 2 使用双对数坐标。参考线 $C\sqrt{T}$ 的标定规则也沿用旧图，在 $T=10{,}000$ 处经过三组均值的算术平均，本图 $C\approx0.47225424$，图例显示 0.47。
 
-## 复现和输出
+[总图 PNG](results_seed_20261127/combined.png) · [总图 EPS](results_seed_20261127/combined.eps) · [面板 1 PNG](results_seed_20261127/panel1.png) · [面板 1 EPS](results_seed_20261127/panel1.eps) · [面板 2 PNG](results_seed_20261127/panel2.png) · [面板 2 EPS](results_seed_20261127/panel2.eps)
 
-从仓库根目录运行。使用 Python 3.12.14、NumPy 2.3.5、Matplotlib 3.10.8 和 GCC 14.2，`run.py` 会将 C++17 计算核心编译到临时目录。`--output-dir` 指向一个新的目录。
+## 复现和核验
+
+从仓库根目录执行。运行使用 Python 3.12.14、NumPy 2.3.5、Matplotlib 3.10.8 和 GCC 14.2，`run.py` 会将 C++17 计算核心编译到临时目录。将 `--output-dir` 指向尚未创建的目录。
 
 ```sh
 git lfs pull
 set -o pipefail
-python -B experiments/mnl_d2/run.py --output-dir /tmp/mnl-d2-results --workers 2 2>&1 | tee /tmp/mnl-d2-run.log
-cp /tmp/mnl-d2-run.log /tmp/mnl-d2-results/run.log
-MPLCONFIGDIR=/tmp/mnl-d2-mpl python -B experiments/mnl_d2/report.py /tmp/mnl-d2-results
+python -B experiments/mnl_d2/run.py --output-dir /tmp/mnl-d2-results-20261127 --workers 2 2>&1 | tee /tmp/mnl-d2-seed-20261127.log
+cp /tmp/mnl-d2-seed-20261127.log /tmp/mnl-d2-results-20261127/run.log
+MPLCONFIGDIR=/tmp/mnl-d2-mpl python -B experiments/mnl_d2/report.py /tmp/mnl-d2-results-20261127
 ```
 
-本次运行从 Git LFS 指针逐一校验了三个复现数组的 SHA-256，并用 `--data-dir /tmp/mnl-d2-input --output-dir experiments/mnl_d2/results --workers 2` 运行。若本地只有 LFS 指针，可以按以下命令准备相同输入。复现脚本也会生成其他维度和对抗特征，本实验仅加载指定的三份数组。
+本次运行从 Git LFS 指针逐一校验了三个复现数组的 SHA-256，使用 `--data-dir /tmp/mnl-d2-input --output-dir experiments/mnl_d2/results_seed_20261127 --workers 2` 运行。若本地只有 LFS 指针，按以下命令准备相同输入。
 
 ```sh
 python -B data_synthesis/generate_data.py --seed 20261126 --output-dir /tmp/mnl-d2-input
 python -B data_synthesis/generate_non_gaussian_d2_data.py --output-dir /tmp/mnl-d2-input/non_gaussian_d2
 ```
 
-- [`config.json`](results/config.json) 保存根种子、参数、输入 SHA-256、环境和编译选项。
-- [`runs.csv`](results/runs.csv) 保存每次重复的种子、累计遗憾、执行最后一步更新后的参数和单步遗憾最小值。[`summary.csv`](results/summary.csv) 保存各组统计量。[`run.log`](results/run.log) 保存实际运行进度和用时。
-- [总图 PNG](results/combined.png) · [总图 EPS](results/combined.eps) · [面板 1 PNG](results/panel1.png) · [面板 1 EPS](results/panel1.eps) · [面板 2 PNG](results/panel2.png) · [面板 2 EPS](results/panel2.eps)。两个面板均使用对数横轴，面板 2 使用对数纵轴。$C\sqrt{T}$ 参考线锚定于正态组在 $T=10^6$ 的均值，系数记于 [`reference.json`](results/reference.json)。
-
-## 数值校验
-
-- 在 144 次直接按价格优化的数值检验中，MNL 标量解与 BFGS 的最优期望利润最大绝对差为 $1.33\times10^{-15}$。600 个随机正定度量下，参数投影与 SciPy 数值解经 KKT 校正后的最大坐标差为 $3.55\times10^{-15}$。
-- 独立用 SciPy 和 NumPy 复算了 36 条短轨迹，累计遗憾及末步参数最大绝对差为 $1.61\times10^{-12}$。另按原始结果的种子复算了三组各自第一条 10,000 步轨迹，最大绝对差为 $6.11\times10^{-13}$。
-- 检查了全部 1,260 条记录的终点参数、分组数和种子配对。全实验最小单步遗憾为 $-2.22\times10^{-16}$，为浮点舍入量级，原始值保留在记录中。
+- [`config.json`](results_seed_20261127/config.json) 保存根种子、随机流、参数、输入 SHA-256、环境和编译选项。[`runs.csv`](results_seed_20261127/runs.csv) 保存逐次累计遗憾、参数和最小单步遗憾。[`run.log`](results_seed_20261127/run.log) 保存完整运行进度。[`reference.json`](results_seed_20261127/reference.json) 保存绘图的参考线系数。
+- 正态组的 420 条记录按重复编号和步数与旧分支逐一对齐，累计遗憾的最大绝对差为 $3.47\times10^{-11}$。[旧分支逐次记录](https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/c8bb30d780dcb24af91fdd844b383c64eec55e3b/mnl_experiment/results/regret_runs.csv)
+- 用 SciPy 独立复算了对抗组第一条轨迹的前 10,000 步，累计遗憾的绝对差为 $8.53\times10^{-13}$。63 组汇总统计均由原始记录复算校验，三份 EPS 均通过 Ghostscript 解析。
+- 之前使用种子 `20261128` 的正态、指数和均匀组结果保存在 [`results/`](results/)，对应复现代码见[提交 `d2e706c`](https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/d2e706c097dcb2bfcc4a9623ad37b4073ec199c2/experiments/mnl_d2)。
