@@ -1,0 +1,81 @@
+{
+  "model": "MNL",
+  "d": 2,
+  "N": 10,
+  "K": 5,
+  "unit_cost": 0.0,
+  "theta_initial": [
+    0.0,
+    0.0
+  ],
+  "beta_initial": 1.0,
+  "theta_star": [
+    -1.649421725004112,
+    -0.18796003164315178
+  ],
+  "beta_star": 1.452463147771448,
+  "theta_radius": 5.0,
+  "beta_bounds": [
+    1.0,
+    2.0
+  ],
+  "lambda_0": 1.0,
+  "mu": 0.1,
+  "norm_tolerance": 1e-07,
+  "epsilon": 7.326847212274599e-06,
+  "epsilon_g": 7.326847212274599e-06,
+  "alpha_g": 7.326900895357999e-06,
+  "horizons": [
+    10000,
+    59500,
+    109000,
+    158500,
+    208000,
+    257500,
+    307000,
+    356500,
+    406000,
+    455500,
+    505000,
+    554500,
+    604000,
+    653500,
+    703000,
+    752500,
+    802000,
+    851500,
+    901000,
+    950500,
+    1000000
+  ],
+  "replicates_per_horizon": 20,
+  "seed": 20261128,
+  "seed_generator": "NumPy SeedSequence(SEED, spawn_key=(horizon_index, replicate_id))",
+  "replicate_rng": "std::mt19937_64, seeds paired across feature distributions",
+  "features": {
+    "gaussian": {
+      "path": "x_d2.npy",
+      "sha256": "13aedf02d218341000876fba66db1607b65c31505402127fad7041028e10d61d"
+    },
+    "exponential": {
+      "path": "non_gaussian_d2/x_exponential_d2.npy",
+      "sha256": "c4910c7e211d34574542ef1ee4cddb5b6ecbf2c1d1de89934664844a02f42667"
+    },
+    "uniform": {
+      "path": "non_gaussian_d2/x_uniform_d2.npy",
+      "sha256": "5cab78d3e41d33a578194235f929c7320b38daf182764ceb6933a14dd08ea8de"
+    }
+  },
+  "numpy_version": "2.3.5",
+  "python_version": "3.12.14",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "build_flags": [
+    "-O3",
+    "-std=c++17",
+    "-Wall",
+    "-Wextra",
+    "-shared",
+    "-fPIC"
+  ],
+  "workers": 2
+}

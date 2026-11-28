@@ -1,0 +1,8 @@
+{
+  "formula": "C * sqrt(horizon)",
+  "scaling_rule": "Anchor the reference to the Gaussian mean cumulative regret at the final horizon.",
+  "anchor_feature": "gaussian",
+  "anchor_horizon": 1000000,
+  "anchor_mean_regret": 47.931066723127906,
+  "C": 0.047931066723127906
+}
