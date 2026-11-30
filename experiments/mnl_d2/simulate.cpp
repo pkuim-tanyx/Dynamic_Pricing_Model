@@ -56,7 +56,7 @@ extern "C" int mnl_run(const float* features, const double* true_attractions,
                        const double* shocks, const std::uint8_t* assortment_ids,
                        const std::int8_t* signs, const double* choice_uniforms,
                        const int* horizons, int horizon_count,
-                       double beta_star, double* result) {
+                       double beta_star, double* result, double* trajectory) {
     try {
         Vector parameter{0.0, 0.0, 1.0};
         Matrix metric{{{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}};
@@ -110,6 +110,18 @@ extern "C" int mnl_run(const float* features, const double* true_attractions,
                 return 1;
             regret += gap;
             smallest_gap = std::min(smallest_gap, gap);
+
+            if (trajectory != nullptr) {
+                // With zero costs, each offered product has the same oracle price.
+                const double oracle_price = oracle_profit + 1.0 / beta_star;
+                double squared_price_error = 0.0;
+                for (const auto& row : design) {
+                    const double error = -row[2] - oracle_price;
+                    squared_price_error += error * error;
+                }
+                trajectory[2 * t] = beta;
+                trajectory[2 * t + 1] = squared_price_error / offered;
+            }
 
             double remaining = choice_uniforms[t] * true_total - 1.0;  // outside option first
             int choice = -1;

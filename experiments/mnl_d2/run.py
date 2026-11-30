@@ -31,6 +31,7 @@ SEED = 20261127
 THETA_RADIUS = 5.0
 NORM_TOLERANCE = 1e-7
 BUILD_FLAGS = ("-O3", "-std=c++17", "-Wall", "-Wextra", "-shared", "-fPIC")
+DOUBLE_POINTER = ctypes.POINTER(ctypes.c_double)
 
 
 def read_features(path, expected_digest):
@@ -64,6 +65,7 @@ def load_simulator(directory, compiler):
         np.ctypeslib.ndpointer(dtype=np.intc, flags="C_CONTIGUOUS"),
         ctypes.c_int, ctypes.c_double,
         np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS"),
+        DOUBLE_POINTER,
     )
     simulator.mnl_run.restype = ctypes.c_int
     return simulator
@@ -105,6 +107,11 @@ def run_experiment(args, simulator):
         "compiler": subprocess.check_output([args.compiler, "--version"], text=True).splitlines()[0],
         "build_flags": BUILD_FLAGS, "workers": args.workers,
     }
+    if args.record_trajectories:
+        config["trajectory_fields"] = {
+            "beta_mean": "Mean across replicates of beta_t before the period-t update",
+            "price_mse": "Mean squared posted-minus-oracle price across replicates and offered products",
+        }
     (args.output_dir / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     started = time.perf_counter()
     with (args.output_dir / "runs.csv").open("w", newline="") as raw, ThreadPoolExecutor(args.workers) as pool:
@@ -115,6 +122,7 @@ def run_experiment(args, simulator):
             features = read_features(args.data_dir / path, digest)
             attractions = np.exp(features[:, :, 0].astype(np.float64) * theta_star[0]
                                  + features[:, :, 1].astype(np.float64) * theta_star[1])
+            trajectory_sum = np.zeros((steps, 2)) if args.record_trajectories else None
 
             def simulate(replicate):
                 assortment_rng, shock_rng, choice_rng = (
@@ -127,18 +135,26 @@ def run_experiment(args, simulator):
                 signs = 2 * shock_rng.integers(2, size=(steps, 5), dtype=np.int8) - 1
                 choice_uniforms = choice_rng.random(steps)
                 output = np.empty((len(horizons), 5), dtype=np.float64)
+                trajectory = np.empty_like(trajectory_sum) if trajectory_sum is not None else None
+                trajectory_pointer = trajectory.ctypes.data_as(DOUBLE_POINTER) if trajectory is not None else None
                 status = simulator.mnl_run(features, attractions, shocks, assortment_ids, signs,
-                                           choice_uniforms, horizons, len(horizons), beta_star, output)
+                                           choice_uniforms, horizons, len(horizons), beta_star, output,
+                                           trajectory_pointer)
                 if status or not np.isfinite(output).all():
                     raise RuntimeError(f"Simulation failed: {feature}, repeat={replicate}, status={status}")
-                return output.tolist()
+                return output.tolist(), trajectory
 
-            for replicate, records in enumerate(pool.map(simulate, range(1, REPLICATES + 1)), start=1):
+            for replicate, (records, trajectory) in enumerate(pool.map(simulate, range(1, REPLICATES + 1)), start=1):
+                if trajectory is not None:
+                    trajectory_sum += trajectory
                 for horizon, record in zip(HORIZONS, records, strict=True):
                     writer.writerow([feature, horizon, replicate, SEED, *record])
                 raw.flush()
                 print(f"{feature:11} replicate {replicate:2}/{REPLICATES} completed {steps} periods "
                       f"({time.perf_counter() - started:.1f} s elapsed)", flush=True)
+            if trajectory_sum is not None:
+                beta_mean, price_mse = trajectory_sum.T / REPLICATES
+                np.savez(args.output_dir / f"trajectory_{feature}.npz", beta_mean=beta_mean, price_mse=price_mse)
 
 
 def main():
@@ -148,6 +164,8 @@ def main():
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--compiler", default="g++")
     parser.add_argument("--features", nargs="+", choices=FEATURES, default=DEFAULT_FEATURES)
+    parser.add_argument("--record-trajectories", action="store_true",
+                        help="Save per-period mean beta and mean squared price error for each feature set.")
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")

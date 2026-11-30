@@ -37,6 +37,19 @@ python -B experiments/mnl_d2/run.py --features gaussian exponential uniform --ou
 MPLCONFIGDIR=/tmp/mnl-d2-mpl python -B experiments/mnl_d2/report.py /tmp/mnl-d2-uniform-comparison --style historical
 ```
 
+### 百万步的价格敏感度和报价误差
+
+沿用正态、指数、均匀三组各 20 条百万步轨迹与原随机流。左图在 $1\le t\le 10^6$ 展示每轮实际用于报价的更新前估计 $\beta_t$ 的重复均值。灰色参考线为 $\beta^*=1.452463147771448$。右图覆盖 $10^4\le t\le 10^6$，先按每轮和每次重复计算五件商品实际报价（含探索扰动）相对于同一商品集合的真实参数最优价格的平方误差，再汇总成 RMSE。
+
+两个面板均使用双对数坐标。左图从逐轮均值中按对数时间取样。右图的中间点按对数时间分箱，每轮均计入对应箱的 RMSE，首末点直接用该轮的 RMSE。[总图 PNG](results_uniform_seed_20261127/beta_price_trajectories.png) · [总图 EPS](results_uniform_seed_20261127/beta_price_trajectories.eps) · [绘图点 CSV](results_uniform_seed_20261127/beta_price_trajectories.csv)
+
+```sh
+python -B experiments/mnl_d2/run.py --features gaussian exponential uniform --record-trajectories --output-dir /tmp/mnl-d2-trajectory-replay --workers 2
+MPLCONFIGDIR=/tmp/mnl-d2-mpl python -B experiments/mnl_d2/plot_trajectories.py /tmp/mnl-d2-trajectory-replay
+```
+
+重放产生的 1,260 条检查点记录与既有比较实验的 `runs.csv` 逐字节一致。[原始检查点记录](results_uniform_seed_20261127/runs.csv)
+
 ## 正态、指数与对抗特征
 
 表中为累计遗憾的均值 ± 标准误。全部 21 个步数的统计量见 [`summary.csv`](results_seed_20261127/summary.csv)。
