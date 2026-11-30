@@ -66,7 +66,6 @@ def draw_panel(axis, periods, values, marker_indices, *, title, ylabel):
     axis.spines[["top", "right"]].set_visible(False)
     axis.grid(axis="y", color="#e0e4e8", linewidth=0.7)
     axis.set_axisbelow(True)
-    axis.yaxis.set_major_formatter(ScalarFormatter())
     for feature in FEATURES:
         label, color, marker, line_style = COMPARISON_STYLES[feature]
         axis.plot(
@@ -86,6 +85,7 @@ def write_figures(output_dir, beta_star, beta_periods, beta, beta_markers, price
         title="(a) Price sensitivity", ylabel=r"Mean estimate $\overline{\beta}_t$",
     )
     beta_axis.yaxis.set_major_locator(MaxNLocator(nbins=6))
+    beta_axis.yaxis.set_major_formatter(ScalarFormatter())
     beta_axis.axhline(
         beta_star, color="#4b4f55", linestyle=":", linewidth=1.8,
         label=rf"$\beta^*={beta_star:.4f}$", zorder=2,
@@ -95,9 +95,10 @@ def write_figures(output_dir, beta_star, beta_periods, beta, beta_markers, price
     price_markers = list(range(0, len(price_periods) - 1, 6)) + [len(price_periods) - 1]
     draw_panel(
         price_axis, price_periods, price, price_markers,
-        title="(b) Pricing error", ylabel="Posted-price RMSE",
+        title="(b) Pricing error", ylabel="Posted-price RMSE (log scale)",
     )
     price_axis.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+    # Give each logarithmic tick its own precision, including 0.005 below 0.01.
     price_axis.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
     price_axis.legend(loc="upper right", frameon=False, handlelength=3.2)
     figure.savefig(output_dir / f"{OUTPUT_STEM}.png", dpi=300)
