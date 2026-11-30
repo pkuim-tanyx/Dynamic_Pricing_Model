@@ -95,7 +95,7 @@ def write_figures(output_dir, beta_star, beta_periods, beta, beta_markers, price
     price_markers = list(range(0, len(price_periods) - 1, 6)) + [len(price_periods) - 1]
     draw_panel(
         price_axis, price_periods, price, price_markers,
-        title="(b) Pricing error", ylabel="Posted-price RMSE (linear scale)", yscale="linear",
+        title="(b) Pricing error", ylabel="Posted-price RMSE", yscale="linear",
     )
     price_axis.set_ylim(bottom=0)
     price_axis.yaxis.set_major_locator(MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10]))
