@@ -9,7 +9,7 @@ import numpy as np
 from matplotlib import rc_context
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
-from matplotlib.ticker import LogLocator, MaxNLocator, ScalarFormatter, StrMethodFormatter
+from matplotlib.ticker import MaxNLocator, ScalarFormatter, StrMethodFormatter
 
 from report import COMPARISON_STYLES
 
@@ -59,8 +59,8 @@ def write_points(path, beta_star, beta_periods, beta, price_periods, price_start
             ])
 
 
-def draw_panel(axis, periods, values, marker_indices, *, title, ylabel):
-    axis.set(xscale="log", yscale="log", xlabel="Period $t$", ylabel=ylabel)
+def draw_panel(axis, periods, values, marker_indices, *, title, ylabel, yscale):
+    axis.set(xscale="log", yscale=yscale, xlabel="Period $t$", ylabel=ylabel)
     axis.set_xlim(periods[0] / 1.08, periods[-1] * 1.08)
     axis.set_title(title, loc="left")
     axis.spines[["top", "right"]].set_visible(False)
@@ -82,7 +82,7 @@ def write_figures(output_dir, beta_star, beta_periods, beta, beta_markers, price
     beta_axis, price_axis = figure.subplots(1, 2)
     draw_panel(
         beta_axis, beta_periods, beta, beta_markers,
-        title="(a) Price sensitivity", ylabel=r"Mean estimate $\overline{\beta}_t$",
+        title="(a) Price sensitivity", ylabel=r"Mean estimate $\overline{\beta}_t$", yscale="log",
     )
     beta_axis.yaxis.set_major_locator(MaxNLocator(nbins=6))
     beta_axis.yaxis.set_major_formatter(ScalarFormatter())
@@ -95,10 +95,10 @@ def write_figures(output_dir, beta_star, beta_periods, beta, beta_markers, price
     price_markers = list(range(0, len(price_periods) - 1, 6)) + [len(price_periods) - 1]
     draw_panel(
         price_axis, price_periods, price, price_markers,
-        title="(b) Pricing error", ylabel="Posted-price RMSE (log scale)",
+        title="(b) Pricing error", ylabel="Posted-price RMSE (linear scale)", yscale="linear",
     )
-    price_axis.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
-    # Give each logarithmic tick its own precision, including 0.005 below 0.01.
+    price_axis.set_ylim(bottom=0)
+    price_axis.yaxis.set_major_locator(MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10]))
     price_axis.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
     price_axis.legend(loc="upper right", frameon=False, handlelength=3.2)
     figure.savefig(output_dir / f"{OUTPUT_STEM}.png", dpi=300)
@@ -127,8 +127,6 @@ def main():
     for feature, (_, price_mse) in trajectories.items():
         # Each period's MSE averages the same number of product prices and replays.
         pooled_mse = np.add.reduceat(price_mse, price_starts - 1) / (price_ends - price_starts + 1)
-        if (pooled_mse <= 0).any():
-            raise ValueError(f"{feature}: log RMSE requires a positive pooled MSE in every bin")
         price[feature] = np.sqrt(pooled_mse)
 
     output_dir = args.output_dir or args.run_dir

@@ -41,7 +41,7 @@ MPLCONFIGDIR=/tmp/mnl-d2-mpl python -B experiments/mnl_d2/report.py /tmp/mnl-d2-
 
 沿用正态、指数、均匀三组各 20 条百万步轨迹与原随机流。左图在 $1\le t\le 10^6$ 展示每轮实际用于报价的更新前估计 $\beta_t$ 的重复均值。灰色参考线为 $\beta^*=1.452463147771448$。右图覆盖 $10^4\le t\le 10^6$，先按每轮和每次重复计算五件商品实际报价（含探索扰动）相对于同一商品集合的真实参数最优价格的平方误差，再汇总成 RMSE。
 
-两个面板均使用双对数坐标。左图从逐轮均值中按对数时间取样。右图的中间点按对数时间分箱，每轮均计入对应箱的 RMSE，首末点直接用该轮的 RMSE。[总图 PNG](results_uniform_seed_20261127/beta_price_trajectories.png) · [总图 EPS](results_uniform_seed_20261127/beta_price_trajectories.eps) · [绘图点 CSV](results_uniform_seed_20261127/beta_price_trajectories.csv)
+两个面板的横轴为对数时间。左图的纵轴为对数坐标，曲线从逐轮均值中按对数时间取样。右图的纵轴为从 0 开始的线性坐标，刻度以普通小数显示。中间点按对数时间分箱，每轮均计入对应箱的 RMSE，首末点直接用该轮的 RMSE。[总图 PNG](results_uniform_seed_20261127/beta_price_trajectories.png) · [总图 EPS](results_uniform_seed_20261127/beta_price_trajectories.eps) · [绘图点 CSV](results_uniform_seed_20261127/beta_price_trajectories.csv)
 
 ```sh
 python -B experiments/mnl_d2/run.py --features gaussian exponential uniform --record-trajectories --output-dir /tmp/mnl-d2-trajectory-replay --workers 2
