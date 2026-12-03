@@ -20,14 +20,14 @@ FIRST_PRICE_PERIOD = 10_000
 OUTPUT_STEM = "beta_price_trajectories"
 
 
-def load_trajectories(run_dir):
+def load_trajectories(run_dir, features=FEATURES):
     config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
     beta_star = float(config["beta_star"])
     if not np.isfinite(beta_star) or beta_star <= 0:
         raise ValueError("config.json must supply a finite positive beta_star")
 
     trajectories = {}
-    for feature in FEATURES:
+    for feature in features:
         path = run_dir / f"trajectory_{feature}.npz"
         with np.load(path) as arrays:
             beta_mean = np.asarray(arrays["beta_mean"], dtype=np.float64)
@@ -42,20 +42,21 @@ def load_trajectories(run_dir):
 
 
 def write_points(path, beta_star, beta_periods, beta, price_periods, price_starts, price_ends, price):
+    features = tuple(beta)
     with path.open("w", encoding="utf-8", newline="") as target:
         writer = csv.writer(target, lineterminator="\n")
-        writer.writerow(["metric", "t", "t_start", "t_end", *FEATURES, "beta_star"])
+        writer.writerow(["metric", "t", "t_start", "t_end", *features, "beta_star"])
         for index, period in enumerate(beta_periods):
             writer.writerow([
                 "beta_mean", period, period, period,
-                *(beta[feature][index] for feature in FEATURES), beta_star,
+                *(beta[feature][index] for feature in features), beta_star,
             ])
         for index, (period, start, end) in enumerate(
             zip(price_periods, price_starts, price_ends, strict=True)
         ):
             writer.writerow([
                 "price_rmse", period, start, end,
-                *(price[feature][index] for feature in FEATURES), "",
+                *(price[feature][index] for feature in features), "",
             ])
 
 
@@ -66,10 +67,12 @@ def draw_panel(axis, periods, values, marker_indices, *, title, ylabel, yscale):
     axis.spines[["top", "right"]].set_visible(False)
     axis.grid(axis="y", color="#e0e4e8", linewidth=0.7)
     axis.set_axisbelow(True)
-    for feature in FEATURES:
+    for feature, series in values.items():
         label, color, marker, line_style = COMPARISON_STYLES[feature]
+        if feature == "exponential_signed":
+            color, marker, line_style = COMPARISON_STYLES["exponential"][1:]
         axis.plot(
-            periods, values[feature],
+            periods, series,
             color=color, marker=marker, linestyle=line_style, linewidth=1.7,
             markersize=3.8, markerfacecolor="white", markeredgewidth=1.0,
             markevery=marker_indices, label=label, zorder=3,
@@ -110,8 +113,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=Path, help="Directory containing config.json and trajectory files")
     parser.add_argument("--output-dir", type=Path, help="Defaults to the run directory")
+    parser.add_argument("--signed-exponential", action="store_true",
+                        help="Plot signed exponential trajectories with Gaussian and uniform trajectories.")
     args = parser.parse_args()
-    beta_star, trajectories = load_trajectories(args.run_dir)
+    features = ("gaussian", "exponential_signed", "uniform") if args.signed_exponential else FEATURES
+    beta_star, trajectories = load_trajectories(args.run_dir, features)
 
     beta_grid = np.rint(np.geomspace(1, LAST_PERIOD, 301)).astype(np.int64)
     beta_periods = np.unique(beta_grid)

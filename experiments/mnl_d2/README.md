@@ -61,6 +61,19 @@ cp experiments/mnl_d2/results_signed_uniform_seed_20261127/runs.csv "$work_dir/r
 MPLCONFIGDIR="$work_dir/mpl" python -B experiments/mnl_d2/report.py "$work_dir" --style historical
 ```
 
+### 价格敏感度和报价误差轨迹
+
+使用种子 `20261127` 重放正态、随机符号指数和均匀特征各 20 条百万步轨迹。左图显示每轮实际用于报价的更新前估计 $\beta_t$ 在重复之间的均值，灰色参考线对应 $\beta^*=1.452463147771448$。右图沿用[旧图](results_uniform_seed_20261127/beta_price_trajectories.png)的统计口径，对实际报价（含探索扰动）与同一商品集合的真实参数最优报价之差计算 RMSE。两个面板使用对数时间轴，左图使用对数纵轴，右图使用从 0 开始的线性纵轴。
+
+重放的 1,260 条检查点记录与三组对比实验的记录逐字节一致。正态和均匀两组的 377 个绘图点与旧图逐项一致。[PNG](results_signed_uniform_seed_20261127/beta_price_trajectories.png) · [EPS](results_signed_uniform_seed_20261127/beta_price_trajectories.eps) · [绘图点 CSV](results_signed_uniform_seed_20261127/beta_price_trajectories.csv)
+
+```sh
+git lfs pull --include='data_synthesis/x_d2.npy,data_synthesis/non_gaussian_d2/x_exponential_d2_signed.npz,data_synthesis/non_gaussian_d2/x_uniform_d2.npy' --exclude=''
+work_dir=$(mktemp -d /tmp/mnl-d2-signed-trajectory.XXXXXX)
+OPENBLAS_NUM_THREADS=1 python -B experiments/mnl_d2/run.py --features gaussian exponential_signed uniform --record-trajectories --output-dir "$work_dir/replay" --workers 2
+MPLCONFIGDIR="$work_dir/mpl" python -B experiments/mnl_d2/plot_trajectories.py "$work_dir/replay" --signed-exponential
+```
+
 ## 正态、指数与均匀特征
 
 均匀组使用 `x_uniform_d2.npy` 和种子 `20261127` 独立重跑了 20 条百万步轨迹。正态和指数的 840 条记录直接沿用同一随机流配置下的既有运行，逐行核验一致。对均匀组第一条轨迹的前 10,000 步用 SciPy 独立复算，累计遗憾的绝对差为 $2.97\times10^{-12}$。[正态和指数的原始记录](results_seed_20261127/runs.csv)
