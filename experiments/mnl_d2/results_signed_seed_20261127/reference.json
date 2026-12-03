@@ -1,0 +1,11 @@
+{
+  "formula": "C * sqrt(horizon)",
+  "scaling_rule": "Anchor the reference to the mean of both feature means at the first horizon.",
+  "anchor_features": [
+    "exponential",
+    "exponential_signed"
+  ],
+  "anchor_horizon": 10000,
+  "anchor_mean_regret": 27.31393715838807,
+  "C": 0.27313937158388074
+}

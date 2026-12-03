@@ -27,6 +27,7 @@ FEATURE_STYLES = {
 COMPARISON_STYLES = {
     "gaussian": ("Gaussian", "#0072b2", "o", "-"),
     "exponential": ("Exponential", "#d55e00", "s", "--"),
+    "exponential_signed": ("Signed exponential", "#0072b2", "o", "-"),
     "adversarial": ("Adversarial", "#007f5f", "^", "-."),
     "uniform": ("Uniform", "#007f5f", "^", "-."),
 }
@@ -53,8 +54,11 @@ def summarize_runs(path):
             values[replicate] = regret
 
     observed_features = {feature for feature, _ in groups}
-    third_feature = "adversarial" if "adversarial" in observed_features else "uniform"
-    features = ("gaussian", "exponential", third_feature)
+    if "exponential_signed" in observed_features:
+        features = ("exponential", "exponential_signed")
+    else:
+        third_feature = "adversarial" if "adversarial" in observed_features else "uniform"
+        features = ("gaussian", "exponential", third_feature)
     if observed_features != set(features):
         raise ValueError(f"Expected features {', '.join(features)}, got {', '.join(sorted(observed_features))}")
 
@@ -193,7 +197,7 @@ def main():
     parser.add_argument("output_dir", type=Path, help="Directory containing runs.csv")
     parser.add_argument(
         "--style", choices=("auto", "historical"), default="auto",
-        help="Use the historical figure style and first-horizon reference for either comparison.",
+        help="Use the historical figure style and first-horizon reference for any comparison.",
     )
     args = parser.parse_args()
     summary = summarize_runs(args.output_dir / "runs.csv")
@@ -205,14 +209,15 @@ def main():
 
     reference = {"formula": "C * sqrt(horizon)"}
     use_historical_style = args.style == "historical" or any(
-        row["feature"] == "adversarial" for row in summary
+        row["feature"] in ("adversarial", "exponential_signed") for row in summary
     )
     if use_historical_style:
         anchor_horizon = HORIZONS[0]
         anchor_rows = [row for row in summary if row["horizon"] == anchor_horizon]
         anchor_mean = statistics.mean(row["mean_regret"] for row in anchor_rows)
+        feature_count = "both" if len(anchor_rows) == 2 else "all three"
         reference.update({
-            "scaling_rule": "Anchor the reference to the mean of all three feature means at the first horizon.",
+            "scaling_rule": f"Anchor the reference to the mean of {feature_count} feature means at the first horizon.",
             "anchor_features": [row["feature"] for row in anchor_rows],
         })
         write_figures = write_comparison_figures

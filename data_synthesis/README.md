@@ -16,7 +16,7 @@ python data_synthesis/generate_data.py --seed 20261126 --output-dir /tmp/dynamic
 python -B data_synthesis/generate_non_gaussian_d2_data.py --output-dir /tmp/dynamic-pricing-non-gaussian-d2
 ```
 
-所有特征数组均通过 Git LFS 保存。如果检出后只有 LFS 指针，在仓库根目录运行 `git lfs pull`。可用 `numpy.load(path, mmap_mode="r")` 分批读取数组。
+所有特征数组均通过 Git LFS 保存。如果检出后只有 LFS 指针，在仓库根目录运行 `git lfs pull`。可用 `numpy.load(path, mmap_mode="r")` 分批读取 `.npy` 数组。
 
 ### 随机符号指数特征
 

@@ -16,6 +16,35 @@
 
 每步按真实 MNL 概率抽样购买结果，并用估计参数与实际报价计算 Fenchel–Young 梯度和 Hessian。更新在累积 Hessian 度量下投影到参数域。遗憾为真实参数下的最优期望利润减去实际报价的期望利润，再按步累加。
 
+## 原始指数与随机符号指数特征
+
+用[随机符号指数特征](../../data_synthesis/non_gaussian_d2/x_exponential_d2_signed.npz)和原始指数特征分别运行 Algorithm 1。两组使用相同的真实参数、初始值、定价算法和实验种子 `20261127`。每个重复编号上的商品集合、价格扰动符号及顾客选择用的均匀随机数在两组之间配对。各组运行 20 条百万步轨迹，在 21 个指定步数记录累计遗憾，共有 840 条检查点记录。
+
+| 步数 $T$ | 原始指数特征 | 随机符号指数特征 |
+| ---: | ---: | ---: |
+| 10,000 | 29.23 ± 1.17 | 25.39 ± 0.71 |
+| 505,000 | 209.93 ± 9.54 | 44.11 ± 0.98 |
+| 1,000,000 | 263.42 ± 13.74 | 48.48 ± 1.08 |
+
+表中为均值 ± 标准误，标准误反映固定特征数组下的重复抽样波动。百万步时，随机符号组的平均累计遗憾低 81.59%。双对数面板将 $C\sqrt{T}$ 锚定在 $T=10{,}000$ 时两组均值的算术平均，$C=0.27313937158388074$，图例显示 0.27。
+
+原始指数的 420 条记录与同种子的历史运行逐字段一致。用 SciPy 独立复算了随机符号组第一次重复的前 10,000 步累计遗憾，绝对差为 $3.84\times10^{-13}$。由逐次记录复算并核对了全部 42 组统计量，三份 PNG 和三份 EPS 都通过格式校验。
+
+[逐次记录](results_signed_seed_20261127/runs.csv) · [汇总统计](results_signed_seed_20261127/summary.csv) · [实验配置](results_signed_seed_20261127/config.json) · [运行日志](results_signed_seed_20261127/run.log) · [参考线配置](results_signed_seed_20261127/reference.json)
+
+[总图 PNG](results_signed_seed_20261127/combined.png) · [总图 EPS](results_signed_seed_20261127/combined.eps) · [面板 1 PNG](results_signed_seed_20261127/panel1.png) · [面板 1 EPS](results_signed_seed_20261127/panel1.eps) · [面板 2 PNG](results_signed_seed_20261127/panel2.png) · [面板 2 EPS](results_signed_seed_20261127/panel2.eps)
+
+运行使用 Python 3.12.14、NumPy 2.3.5、Matplotlib 3.10.8 和 GCC 14.2。归档运行用 `--data-dir` 指向两份输入的临时目录，输入 SHA-256 见实验配置。从仓库根目录运行以下命令可用检出的同一份输入复现结果。
+
+```sh
+git lfs pull --include='data_synthesis/non_gaussian_d2/x_exponential_d2.npy,data_synthesis/non_gaussian_d2/x_exponential_d2_signed.npz' --exclude=''
+set -o pipefail
+work_dir=$(mktemp -d /tmp/mnl-d2-signed.XXXXXX)
+OPENBLAS_NUM_THREADS=1 python -B experiments/mnl_d2/run.py --features exponential_signed exponential --output-dir "$work_dir/results" --workers 2 2>&1 | tee "$work_dir/run.log"
+cp "$work_dir/run.log" "$work_dir/results/run.log"
+MPLCONFIGDIR="$work_dir/mpl" python -B experiments/mnl_d2/report.py "$work_dir/results" --style historical
+```
+
 ## 正态、指数与均匀特征
 
 均匀组使用 `x_uniform_d2.npy` 和种子 `20261127` 独立重跑了 20 条百万步轨迹。正态和指数的 840 条记录直接沿用同一随机流配置下的既有运行，逐行核验一致。对均匀组第一条轨迹的前 10,000 步用 SciPy 独立复算，累计遗憾的绝对差为 $2.97\times10^{-12}$。[正态和指数的原始记录](results_seed_20261127/runs.csv)

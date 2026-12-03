@@ -21,6 +21,7 @@ DATA = HERE.parents[1] / "data_synthesis"
 FEATURES = {
     "gaussian": ("x_d2.npy", "13aedf02d218341000876fba66db1607b65c31505402127fad7041028e10d61d"),
     "exponential": ("non_gaussian_d2/x_exponential_d2.npy", "c4910c7e211d34574542ef1ee4cddb5b6ecbf2c1d1de89934664844a02f42667"),
+    "exponential_signed": ("non_gaussian_d2/x_exponential_d2_signed.npz", "4b6be30ac45604f3e451862622b4535e7e6cd63e654d220deb6aab173539086f"),
     "adversarial": ("non_gaussian_d2/x_adversarial_d2.npy", "ca2d4cee7723d3c3637044096d1153f3560b8f51e27027e70a3e81895f48ffb6"),
     "uniform": ("non_gaussian_d2/x_uniform_d2.npy", "5cab78d3e41d33a578194235f929c7320b38daf182764ceb6933a14dd08ea8de"),
 }
@@ -39,7 +40,11 @@ def read_features(path, expected_digest):
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     if digest != expected_digest:
         raise ValueError(f"SHA-256 mismatch for {path}. Check the LFS checkout or data reproduction.")
-    values = np.load(path, mmap_mode="r", allow_pickle=False)
+    if path.suffix == ".npz":
+        with np.load(path, allow_pickle=False) as archive:
+            values = archive["x"]
+    else:
+        values = np.load(path, mmap_mode="r", allow_pickle=False)
     if values.shape != (HORIZONS[-1], 10, 2) or values.dtype != np.float32 or not values.flags.c_contiguous:
         raise ValueError(f"Unexpected NumPy layout in {path}")
     for offset in range(0, len(values), 10_000):
