@@ -1,0 +1,12 @@
+{
+  "formula": "C * sqrt(horizon)",
+  "scaling_rule": "Anchor the reference to the mean of all three feature means at the first horizon.",
+  "anchor_features": [
+    "gaussian",
+    "exponential_signed",
+    "uniform"
+  ],
+  "anchor_horizon": 10000,
+  "anchor_mean_regret": 26.279432787371185,
+  "C": 0.2627943278737119
+}

@@ -55,7 +55,10 @@ def summarize_runs(path):
 
     observed_features = {feature for feature, _ in groups}
     if "exponential_signed" in observed_features:
-        features = ("exponential", "exponential_signed")
+        if observed_features & {"gaussian", "uniform"}:
+            features = ("gaussian", "exponential_signed", "uniform")
+        else:
+            features = ("exponential", "exponential_signed")
     else:
         third_feature = "adversarial" if "adversarial" in observed_features else "uniform"
         features = ("gaussian", "exponential", third_feature)
@@ -154,6 +157,8 @@ def draw_comparison_panel(axis, means, panel, reference_c):
 
     for feature, regrets in means.items():
         label, color, marker, line_style = COMPARISON_STYLES[feature]
+        if feature == "exponential_signed" and "gaussian" in means:
+            color, marker, line_style = COMPARISON_STYLES["exponential"][1:]
         axis.plot(
             HORIZONS, regrets,
             color=color, marker=marker, linestyle=line_style, linewidth=1.7,

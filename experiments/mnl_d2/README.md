@@ -45,6 +45,22 @@ cp "$work_dir/run.log" "$work_dir/results/run.log"
 MPLCONFIGDIR="$work_dir/mpl" python -B experiments/mnl_d2/report.py "$work_dir/results" --style historical
 ```
 
+## 正态、随机符号指数与均匀特征
+
+从[正态](results_seed_20261127/runs.csv)、[随机符号指数](results_signed_seed_20261127/runs.csv)和[均匀](results_uniform_seed_20261127/runs.csv)的归档各取 420 条记录。三组实验配置和逐次记录使用同一根种子 `20261127`。生成指数特征符号用的种子为 `20261203`。
+
+沿用[原三组对比图](results_uniform_seed_20261127/combined.png)的双面板样式，随机符号指数使用原指数曲线的橙色虚线与空心方块。双对数面板仍以 $T=10{,}000$ 时三组均值的算术平均标定参考线，$C=0.2627943278737119$，图例显示 0.26。
+
+[总图 PNG](results_signed_uniform_seed_20261127/combined.png) · [总图 EPS](results_signed_uniform_seed_20261127/combined.eps) · [汇总统计](results_signed_uniform_seed_20261127/summary.csv) · [逐次记录](results_signed_uniform_seed_20261127/runs.csv) · [配置及记录来源](results_signed_uniform_seed_20261127/config.json)
+
+从仓库根目录执行以下命令，在临时目录复现总图和两个分图的 PNG 与 EPS 文件。
+
+```sh
+work_dir=$(mktemp -d /tmp/mnl-d2-signed-uniform.XXXXXX)
+cp experiments/mnl_d2/results_signed_uniform_seed_20261127/runs.csv "$work_dir/runs.csv"
+MPLCONFIGDIR="$work_dir/mpl" python -B experiments/mnl_d2/report.py "$work_dir" --style historical
+```
+
 ## 正态、指数与均匀特征
 
 均匀组使用 `x_uniform_d2.npy` 和种子 `20261127` 独立重跑了 20 条百万步轨迹。正态和指数的 840 条记录直接沿用同一随机流配置下的既有运行，逐行核验一致。对均匀组第一条轨迹的前 10,000 步用 SciPy 独立复算，累计遗憾的绝对差为 $2.97\times10^{-12}$。[正态和指数的原始记录](results_seed_20261127/runs.csv)
