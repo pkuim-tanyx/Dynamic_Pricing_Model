@@ -17,3 +17,27 @@ python -B data_synthesis/generate_non_gaussian_d2_data.py --output-dir /tmp/dyna
 ```
 
 所有特征数组均通过 Git LFS 保存。如果检出后只有 LFS 指针，在仓库根目录运行 `git lfs pull`。可用 `numpy.load(path, mmap_mode="r")` 分批读取数组。
+
+### 随机符号指数特征
+
+`non_gaussian_d2/x_exponential_d2_signed.npz` 的 `x` 数组沿用指数特征的 `(1000000, 10, 2)` 形状和 `float32` 类型。每个时间步、商品与坐标独立地乘以等概率的 `+1` 或 `−1`，因此逐坐标绝对值及每个向量的二范数保持相同。全量数据中有 10,001,316 个分量乘以 `−1`。
+
+使用 NumPy 2.3.5 和 PCG64 种子 `20261203`。从仓库根目录运行以下命令，在临时目录复现该数组。
+
+```sh
+python -B - <<'PY'
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+x = np.load("data_synthesis/non_gaussian_d2/x_exponential_d2.npy", mmap_mode="r", allow_pickle=False)
+rng = np.random.default_rng(20261203)
+signs = 1 - 2 * rng.integers(0, 2, size=x.shape, dtype=np.int8)
+output = Path(tempfile.mkdtemp(prefix="signed-exponential-d2-")) / "x_exponential_d2_signed.npz"
+np.savez_compressed(output, x=x * signs)
+print(output)
+PY
+```
+
+原始 `.npy` 的 SHA-256 为 `c4910c7e211d34574542ef1ee4cddb5b6ecbf2c1d1de89934664844a02f42667`，随机符号 `.npz` 的 SHA-256 为 `4b6be30ac45604f3e451862622b4535e7e6cd63e654d220deb6aab173539086f`。
