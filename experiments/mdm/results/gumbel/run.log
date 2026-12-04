@@ -1,0 +1,63 @@
+Command: /tmp/mdm-venv/bin/python -m experiments.mdm.run gumbel --data-dir /tmp/mdm-data-20261126 --output-dir experiments/mdm/results/gumbel --workers 2
+MDM gumbel: 20 replicates per dimension, 1,000,000 periods each, 2 worker(s), epsilon_g=1e-05, alpha_g=2.7182818284590452e-05, 0 completed at start
+d=50 replicate=02 final_regret=77.2218144647 elapsed_seconds=28.3
+d=50 replicate=01 final_regret=68.3536079986 elapsed_seconds=28.8
+d=50 replicate=03 final_regret=75.4106785870 elapsed_seconds=48.2
+d=50 replicate=04 final_regret=66.3026742727 elapsed_seconds=49.7
+d=50 replicate=05 final_regret=68.5743408747 elapsed_seconds=67.1
+d=50 replicate=06 final_regret=73.3882439747 elapsed_seconds=70.3
+d=50 replicate=07 final_regret=98.0849311029 elapsed_seconds=87.5
+d=50 replicate=08 final_regret=74.7519074863 elapsed_seconds=92.2
+d=50 replicate=09 final_regret=77.4194721816 elapsed_seconds=107.5
+d=50 replicate=10 final_regret=62.1281557728 elapsed_seconds=113.4
+d=50 replicate=11 final_regret=67.7656243061 elapsed_seconds=127.0
+d=50 replicate=12 final_regret=72.1171051158 elapsed_seconds=134.9
+d=50 replicate=13 final_regret=85.1587459800 elapsed_seconds=150.7
+d=50 replicate=14 final_regret=82.6590184414 elapsed_seconds=156.1
+d=50 replicate=15 final_regret=79.6546449533 elapsed_seconds=171.3
+d=50 replicate=16 final_regret=74.2167456649 elapsed_seconds=177.3
+d=50 replicate=17 final_regret=73.4848289716 elapsed_seconds=195.5
+d=50 replicate=18 final_regret=76.9396051897 elapsed_seconds=201.5
+d=50 replicate=19 final_regret=86.8637505130 elapsed_seconds=217.3
+d=10 replicate=01 final_regret=66.6479701797 elapsed_seconds=222.0
+d=50 replicate=20 final_regret=81.2157562243 elapsed_seconds=223.4
+d=10 replicate=02 final_regret=87.7573374179 elapsed_seconds=226.3
+d=10 replicate=03 final_regret=84.0578432012 elapsed_seconds=227.3
+d=10 replicate=04 final_regret=81.0170134611 elapsed_seconds=230.2
+d=10 replicate=05 final_regret=56.2866428528 elapsed_seconds=231.0
+d=10 replicate=06 final_regret=70.3379827284 elapsed_seconds=234.3
+d=10 replicate=07 final_regret=74.9012378722 elapsed_seconds=234.8
+d=10 replicate=08 final_regret=70.8049219679 elapsed_seconds=238.1
+d=10 replicate=09 final_regret=71.8496773772 elapsed_seconds=238.5
+d=10 replicate=10 final_regret=66.3874641309 elapsed_seconds=242.1
+d=10 replicate=11 final_regret=72.0387624424 elapsed_seconds=242.2
+d=10 replicate=12 final_regret=56.6974038110 elapsed_seconds=246.0
+d=10 replicate=13 final_regret=63.8710846473 elapsed_seconds=246.0
+d=10 replicate=15 final_regret=74.5764510486 elapsed_seconds=249.7
+d=10 replicate=14 final_regret=72.7334705671 elapsed_seconds=249.9
+d=10 replicate=16 final_regret=72.5343014059 elapsed_seconds=253.5
+d=10 replicate=17 final_regret=73.2698095713 elapsed_seconds=253.9
+d=10 replicate=18 final_regret=57.3987844640 elapsed_seconds=257.2
+d=10 replicate=19 final_regret=58.9602858112 elapsed_seconds=257.8
+d= 2 replicate=01 final_regret=44.1928752755 elapsed_seconds=260.8
+d=10 replicate=20 final_regret=75.5301194305 elapsed_seconds=260.9
+d= 2 replicate=02 final_regret=56.0327262102 elapsed_seconds=263.6
+d= 2 replicate=03 final_regret=53.1217292774 elapsed_seconds=263.7
+d= 2 replicate=04 final_regret=42.1377600269 elapsed_seconds=266.4
+d= 2 replicate=05 final_regret=40.7093882158 elapsed_seconds=266.6
+d= 2 replicate=06 final_regret=49.1535969751 elapsed_seconds=269.2
+d= 2 replicate=07 final_regret=39.5691820647 elapsed_seconds=269.3
+d= 2 replicate=09 final_regret=56.6602084253 elapsed_seconds=272.0
+d= 2 replicate=08 final_regret=43.5082213811 elapsed_seconds=272.1
+d= 2 replicate=11 final_regret=41.8673424295 elapsed_seconds=275.1
+d= 2 replicate=10 final_regret=41.3025127695 elapsed_seconds=275.2
+d= 2 replicate=13 final_regret=43.7617906198 elapsed_seconds=278.1
+d= 2 replicate=12 final_regret=45.1306604798 elapsed_seconds=278.5
+d= 2 replicate=14 final_regret=44.4977176868 elapsed_seconds=280.9
+d= 2 replicate=15 final_regret=43.4727375745 elapsed_seconds=281.4
+d= 2 replicate=16 final_regret=52.7771555623 elapsed_seconds=283.7
+d= 2 replicate=17 final_regret=58.3398274475 elapsed_seconds=284.3
+d= 2 replicate=18 final_regret=46.2632710649 elapsed_seconds=286.5
+d= 2 replicate=19 final_regret=44.2142728065 elapsed_seconds=287.2
+d= 2 replicate=20 final_regret=41.8670298287 elapsed_seconds=289.1
+MDM gumbel completed 60 trajectories in 289.2 seconds this invocation
