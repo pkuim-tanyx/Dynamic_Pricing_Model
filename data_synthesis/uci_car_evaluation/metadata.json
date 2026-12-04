@@ -1,0 +1,106 @@
+{
+  "T": 1000000,
+  "N": 1728,
+  "K": 100,
+  "d": 22,
+  "x_shape": [
+    1728,
+    22
+  ],
+  "x_dtype": "uint8",
+  "x_file": "x_d22.npz",
+  "x_key": "x",
+  "axes": [
+    "product",
+    "feature"
+  ],
+  "storage": "One two-dimensional catalog shared by all periods in a compressed NumPy archive",
+  "time_invariant": true,
+  "product_order": "Original UCI CSV row order",
+  "feature_names": [
+    "intercept",
+    "buying=vhigh",
+    "buying=high",
+    "buying=med",
+    "buying=low",
+    "maint=vhigh",
+    "maint=high",
+    "maint=med",
+    "maint=low",
+    "doors=2",
+    "doors=3",
+    "doors=4",
+    "doors=5more",
+    "persons=2",
+    "persons=4",
+    "persons=more",
+    "lug_boot=small",
+    "lug_boot=med",
+    "lug_boot=big",
+    "safety=low",
+    "safety=med",
+    "safety=high"
+  ],
+  "feature_encoding": "Intercept and full one-hot encoding with unscaled 0 and 1 values",
+  "source_doi": "10.24432/C5JP48",
+  "source_credit": "Marko Bohanec, Car Evaluation, UCI Machine Learning Repository",
+  "source_license": "CC BY 4.0",
+  "source_url": "https://archive.ics.uci.edu/static/public/19/data.csv",
+  "source_sha256": "0023b86e0dd3502aaa0e4a610ef4d8aebbba7ff40f53fa7c2f0543c68bee5114",
+  "source_key": "source_csv",
+  "article_doi": "10.1287/opre.2018.1832",
+  "article_section": "7.3",
+  "labels": {
+    "negative": [
+      "unacc"
+    ],
+    "positive": [
+      "acc",
+      "good",
+      "vgood"
+    ]
+  },
+  "label_counts": {
+    "unacc": 1210,
+    "acc": 384,
+    "good": 69,
+    "vgood": 65
+  },
+  "fit_objective": "Sum of Bernoulli negative log likelihood for both labels plus 1 * L2 norm",
+  "fit_penalty": "Unsquared L2 norm, including the intercept",
+  "fit_solver": "SciPy L-BFGS-B with analytic gradient, then root refinement and residual check",
+  "fit_objective_value": 189.7260492070271,
+  "fit_gradient_linf": 4.2521541843143495e-14,
+  "theta_star": [
+    -2.5634014111817858,
+    -4.101961679660243,
+    -2.2040216098650034,
+    1.3863470114403387,
+    2.356234866903108,
+    -4.130388105233763,
+    -1.5395020015977094,
+    1.553244347824821,
+    1.5532443478248208,
+    -2.188132245635228,
+    -0.4996307154462873,
+    0.06218077494987011,
+    0.06218077494987,
+    -10.214371955508172,
+    3.9988019235782923,
+    3.6521686207479314,
+    -3.0965503633412648,
+    -0.40873371048272683,
+    0.9418826626422132,
+    -9.769962759943244,
+    2.2334363749990325,
+    4.973124973762303
+  ],
+  "theta_star_norm": 18.289521122247006,
+  "beta_star": 5.0,
+  "random_seed": null,
+  "dependencies": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "generation_command": "python -B data_synthesis/generate_uci_car_evaluation.py --input /tmp/uci-car-npz-source-f7uczcly/car.csv --output-dir /workspace/Dynamic_Pricing_Model/data_synthesis/.uci-car-npz-wg6l9p99/generated"
+}
