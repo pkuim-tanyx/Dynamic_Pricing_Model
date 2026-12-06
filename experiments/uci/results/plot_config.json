@@ -1,0 +1,13 @@
+{
+  "summary_sha256": "96d251ca2b92ff494de8c0c7fef0c9f446a6a4a40ba424702a48cc9050c40dd9",
+  "reference_definition": "Mean across the plotted series at T=10000, divided by sqrt(10000)",
+  "reference_coefficients": {
+    "comparison": 1.5283650143650993,
+    "mnl": 1.325256621925474,
+    "logistic": 1.7749701393239599,
+    "gumbel": 1.600403153857404,
+    "gaussian": 1.6518452820259364,
+    "mmm": 1.2893498746927223
+  },
+  "matplotlib": "3.10.8"
+}
