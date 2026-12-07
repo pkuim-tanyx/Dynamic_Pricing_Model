@@ -1,0 +1,157 @@
+% !TeX encoding = UTF-8
+% Compile from the repository root with latexmk -pdf result_interpretation.tex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\title{Numerical Results for Dynamic Pricing under Perturbed Utility Demand}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+We evaluate the online Newton pricing policy in Algorithm~1 on normalized Gaussian features, alternative synthetic features at fixed dimension, and simulated demand on the UCI Car Evaluation catalog. In each round, the policy computes greedy prices from its current estimate, applies an exploration schedule, and uses the simulated customer choice to update its estimate with the Fenchel--Young loss. Cumulative regret sums the expected-profit gaps $R_t(p_t^*;\eta^*)-R_t(p_t;\eta^*)$ between the oracle price vector $p_t^*$ and the posted vector $p_t$, evaluated on the same offered assortment at the true demand parameters $\eta^*$. We compare how this gap accumulates and examine the trajectories of price sensitivity and pricing error. The square-root guides describe growth over the observed horizons. The manuscript's $\mathcal{O}(\sqrt{(d+1)T}\log(1+T))$ expected-regret guarantee applies under its stated assumptions and parameter choices. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/157998e3b41fab5a1dc598beeb7e7ffd9e09dd24/main_v2.5.tex}{Algorithm and theoretical benchmark}.
+
+\section{Synthetic experiments with Gaussian features}
+\label{sec:gaussian-synthetic}
+
+\subsection{Data generation and protocol}
+
+For each dimension $d\in\{2,10,50\}$, the generator drew independent vectors $Z_{t,i}\sim\mathcal N(0,I_d)$ and set $x_{t,i}=Z_{t,i}/\lVert Z_{t,i}\rVert_2$. The resulting feature vectors have unit norm and are uniformly distributed on the unit sphere before storage rounding. The data contain $10^6$ periods with $N=10$ candidate products per period. Each dimension uses one fixed true coefficient vector $\theta^*$ sampled uniformly by volume from the Euclidean ball of radius $5$, and one fixed true price sensitivity $\beta^*\sim\mathrm{Unif}[1,2]$. The features and true parameters are shared across demand specifications within each dimension. The generator used PCG64 with seed \texttt{20261126} and stored features as \texttt{float32}. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/6f60fe47f75dd5e9dbb88979fd4887fcbcaffafa/data_synthesis}{Gaussian data generator, README, and metadata.}
+
+Each period uses a uniformly drawn five-product assortment from the $\binom{10}{5}=252$ possibilities, so $k_t=K=5$. Unit costs are zero. For each demand specification and dimension, the experiment averages $20$ independent trajectories started at $\theta_1=0$, $\beta_1=1$, and $H_0=I$, with learning-rate parameter $\mu=0.1$. The experiment seed is \texttt{20261127}, with separate random streams for assortments, price-perturbation signs, and customer choices. Each trajectory runs to $10^6$ and contributes cumulative regret at the $21$ horizons $T=10{,}000+49{,}500j$, $j=0,\ldots,20$. The horizons within a replicate share the same trajectory prefix.
+
+\subsection{Cumulative regret across demand models}
+
+Figures~\ref{fig:gauss-mnl}--\ref{fig:gauss-mmm} use a solid blue line with circles for $d=2$, a dashed orange line with squares for $d=10$, and a dash-dotted green line with triangles for $d=50$. Both panels plot the same checkpoint means against logarithmic horizon $T$. Panel (a) uses a linear regret axis and panel (b) uses a logarithmic regret axis. The dotted gray curve in panel (b) is $C\sqrt{T}$, with $C$ set separately for each figure by matching the arithmetic mean of the three dimension curves at $T=10{,}000$.
+
+\paragraph{Multinomial logit (MNL).} In Figure~\ref{fig:gauss-mnl}, the $d=2$ curve remains the lowest. The $d=50$ curve starts just below $d=10$ and is higher by the second checkpoint, $T=59{,}500$. Over the plotted range their increases are $48.98$ and $35.11$, respectively, compared with $21.74$ for $d=2$. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/c8bb30d780dcb24af91fdd844b383c64eec55e3b/mnl_experiment}{MNL experiment README, configuration, and checkpoint summaries.}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{png-copy/mnl_regret_two_panel.png}
+    \caption{MNL with Gaussian features. The square-root reference has displayed coefficient $C=0.36$.}
+    \label{fig:gauss-mnl}
+\end{figure}
+
+\paragraph{Marginal distribution model (MDM).} Figures~\ref{fig:gauss-mdm-gaussian}--\ref{fig:gauss-mdm-logistic} use standard Gaussian, maximum-type standard Gumbel, and standard Logistic marginals, respectively. Each specification assigns its chosen marginal to every product and the outside option while keeping the Gaussian-generated feature design. In all three figures, $d=2$ has the lowest mean regret at each checkpoint. The $d=50$ curve starts below $d=10$ and first exceeds it at $T=59{,}500$ for Gaussian marginals and at $T=109{,}000$ for both Gumbel and Logistic marginals. At the final checkpoint the separation between the two higher-dimensional curves is largest with Gaussian marginals and smallest with Logistic marginals. The Gaussian case has the lowest final mean across the three MDM specifications at $d=2$ and $d=10$, while Logistic has the lowest final mean at $d=50$. The Gaussian MDM's prescribed exploration coefficient $\alpha_g\approx 2.51\times10^{-24}$ is too small to change posted prices in the \texttt{float64} implementation, so this comparison reflects both the marginal distributions and the exploration realized at numerical precision. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/c7bf8365cdf7b43d12c786571023c6ea45f3170c/experiments/mdm}{MDM experiment README, marginal-specific configurations, and checkpoint summaries.}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{png-copy/mdm_gaussian_regret_two_panel.png}
+    \caption{MDM with standard Gaussian marginals and Gaussian features. The displayed reference coefficient is $C=0.32$.}
+    \label{fig:gauss-mdm-gaussian}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{png-copy/mdm_gumbel_regret_two_panel.png}
+    \caption{MDM with standard Gumbel marginals and Gaussian features. The displayed reference coefficient is $C=0.33$.}
+    \label{fig:gauss-mdm-gumbel}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{png-copy/mdm_logistic_regret_two_panel.png}
+    \caption{MDM with standard Logistic marginals and Gaussian features. The displayed reference coefficient is $C=0.32$.}
+    \label{fig:gauss-mdm-logistic}
+\end{figure}
+
+\paragraph{Marginal moment model (MMM).} Figure~\ref{fig:gauss-mmm} uses $\sigma=1$ for all products and the outside option. The dimension ordering $d=2<10<50$ holds in mean cumulative regret over the full plotted range. The difference between the $d=50$ and $d=10$ curves widens from $9.34$ at $T=10{,}000$ to $43.36$ at $T=10^6$. This is the widest final separation between those dimensions among the five specifications. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/c60f3028dad83a766bfd3742a0412f87d73d0cca/experiments/mmm}{MMM experiment README, configuration, and checkpoint summaries.}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{png-copy/mmm_regret_two_panel.png}
+    \caption{MMM with Gaussian features and $\sigma=1$ for every alternative. The displayed reference coefficient is $C=0.44$.}
+    \label{fig:gauss-mmm}
+\end{figure}
+
+\paragraph{Comparison over the observed horizons.} Table~\ref{tab:gauss-final-regret} reports the final means and their Monte Carlo standard errors. All $15$ dimension-by-demand curves increase over the observed horizons. The horizon grows by a factor of $100$ from the first checkpoint to the last, whereas mean regret grows by factors between $1.78$ and $2.40$. At every checkpoint after $T=10{,}000$, all three dimension curves in each panel (b) lie below that panel's reference. These are finite-horizon comparisons for separately calibrated reference lines. Each dimension uses its own true parameter draw. Cross-model regret magnitudes are relative to each demand model's oracle and revenue function.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Gaussian-feature experiments at $T=10^6$. Entries give mean cumulative regret and its standard error across 20 trajectories.}
+    \label{tab:gauss-final-regret}
+    \begin{tabular}{lrrr}
+        \toprule
+        Demand specification & $d=2$ & $d=10$ & $d=50$ \\
+        \midrule
+        MNL & $47.57 \pm 1.45$ & $76.95 \pm 1.09$ & $89.56 \pm 1.20$ \\
+        MDM, Gaussian marginals & $39.35 \pm 0.86$ & $67.57 \pm 1.52$ & $77.39 \pm 1.32$ \\
+        MDM, Gumbel marginals & $46.43 \pm 1.29$ & $70.38 \pm 1.95$ & $76.09 \pm 1.84$ \\
+        MDM, Logistic marginals & $51.83 \pm 1.68$ & $70.41 \pm 2.02$ & $72.33 \pm 1.88$ \\
+        MMM & $53.46 \pm 1.20$ & $93.40 \pm 1.15$ & $136.75 \pm 0.91$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\section{Sensitivity to the synthetic feature distribution}
+
+\subsection{Feature generation and comparison design}
+
+We fix $d=2$ and compare the Gaussian features in Section~\ref{sec:gaussian-synthetic} with signed exponential and uniform features under MNL demand. For the signed exponential group, let $Z_1,Z_2$ be independent unit-scale exponential draws and let $s_1,s_2$ be independent equiprobable signs. The feature is $(s_1Z_1,s_2Z_2)/\sqrt{Z_1^2+Z_2^2}$. Independent signs were applied to each coordinate of the archived normalized exponential vectors using PCG64 seed \texttt{20261203}, preserving their component magnitudes and unit norms. For the uniform group, draw $U_1,U_2$ independently from $\mathrm{Unif}[-1,1]$ and use $(U_1,U_2)/\sqrt{U_1^2+U_2^2}$. The raw exponential and uniform coordinates were drawn independently across products and periods using separate random streams from feature seed \texttt{20261126}. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/d058ab58f85a530dc826337bc591c3d0978ae5d9/data_synthesis/README.md}{Data-generation notes} and \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/d058ab58f85a530dc826337bc591c3d0978ae5d9/data_synthesis/non_gaussian_d2/metadata.json}{feature metadata}.
+
+All three groups use the same true parameter $(\theta^*,\beta^*)\approx((-1.649422,-0.187960),1.452463)$, with five products sampled from ten at each period, zero unit costs, and initial estimates $(\theta_1,\beta_1)=((0,0),1)$. Each group uses 20 trajectories of one million periods. Within a replicate the groups share the random draws for assortments, exploration signs, and the uniforms used to simulate choices, using seed \texttt{20261127}. Cumulative regret is recorded at 21 checkpoints from $10^4$ to $10^6$ along the same trajectories. The archived \texttt{combined.png} and \texttt{beta\_price\_trajectories.png} match the two renamed PNGs on \texttt{main}. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/d058ab58f85a530dc826337bc591c3d0978ae5d9/experiments/mnl_d2/README.md}{Experiment README} and \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/d058ab58f85a530dc826337bc591c3d0978ae5d9/experiments/mnl_d2/results_signed_uniform_seed_20261127}{configuration and result archive}.
+
+\subsection{Cumulative regret}
+
+Figure~\ref{fig:signed-regret} shows closely grouped, increasing means for all three distributions. Gaussian and signed exponential nearly overlap, with signed exponential slightly lower at $T=10^4$ and Gaussian slightly lower at the final checkpoint. Uniform has the highest mean at every checkpoint. In legend order, the means with one standard error across trajectories were $25.83\pm1.03$, $25.39\pm0.71$, and $27.62\pm1.26$ at $T=10^4$, and $47.57\pm1.45$, $48.48\pm1.08$, and $50.36\pm1.50$ at $T=10^6$. The log--log panel compares these means with a $C\sqrt{T}$ guide anchored to the average of the three initial means, giving $C=0.262794\ldots$. The empirical curves rise more slowly than the guide over the plotted horizons. The roughly $2.8$-unit spread at the final checkpoint describes the observed means under these fixed feature arrays and this parameter setting. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/d058ab58f85a530dc826337bc591c3d0978ae5d9/experiments/mnl_d2/results_signed_uniform_seed_20261127/summary.csv}{Regret statistics} and \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/d058ab58f85a530dc826337bc591c3d0978ae5d9/experiments/mnl_d2/results_signed_uniform_seed_20261127/reference.json}{reference-line calibration}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{png-copy/combined_signed.png}
+  \caption{Mean cumulative regret for Gaussian features (solid blue, circles), signed exponential features (dashed orange, squares), and uniform features (dash-dotted green, triangles). Both panels use a logarithmic horizon axis. Panel (a) uses a linear regret axis. Panel (b) uses a logarithmic regret axis and adds the gray dotted reference $C\sqrt{T}$ with $C\approx0.26$.}
+  \label{fig:signed-regret}
+\end{figure}
+
+\subsection{Price sensitivity and pricing error}
+
+Figure~\ref{fig:signed-prices}(a) reports the across-trajectory mean $\overline{\beta}_t$ of the pre-update estimate actually used to price in period $t$. All means start at $1$, overshoot the true sensitivity during the early periods, and then fluctuate around the dotted benchmark $\beta^*\approx1.4525$. At $t=10^4$ all three means are between $1.448$ and $1.459$, and at $t=10^6$ they equal $1.45458$, $1.45386$, and $1.45356$ in legend order.
+
+Figure~\ref{fig:signed-prices}(b) summarizes the product-level deviations $\lvert p_{t,i}-p^*_{t,i}\rvert$ as a root mean square error (RMSE). The error compares the actual posted price, including exploration, with the oracle price for the same assortment. Each interior point pools squared errors across all five products, 20 replicates, and the periods in its logarithmic time bin before taking the square root. The endpoints report single-period RMSE. The curves fluctuate and cross, with a shared downward trend from values of $0.022$--$0.027$ at $t=10^4$ to $0.0041$--$0.0043$ at $t=10^6$. The final price errors are similar across the three groups, consistent with the closely grouped cumulative regret in Figure~\ref{fig:signed-regret}. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/d058ab58f85a530dc826337bc591c3d0978ae5d9/experiments/mnl_d2/results_signed_uniform_seed_20261127/beta_price_trajectories.csv}{Plotted trajectory values}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{png-copy/beta_price_trajectories_signed.png}
+  \caption{Price sensitivity and pricing error under Gaussian features (solid blue, circles), signed exponential features (dashed orange, squares), and uniform features (dash-dotted green, triangles). Both panels use a logarithmic time axis. Panel (a) uses a logarithmic vertical axis and shows the true sensitivity as a gray dotted line at $\beta^*=1.4525$ after rounding. Panel (b) uses a linear vertical axis and shows posted-price RMSE.}
+  \label{fig:signed-prices}
+\end{figure}
+
+\FloatBarrier
+
+\section{Experiment with UCI Car Evaluation data}
+
+\subsection{Data preparation and simulation}
+
+The UCI Car Evaluation CSV contains 1,728 unique vehicle configurations. Its seven columns are \texttt{buying} (purchase cost), \texttt{maint} (maintenance cost), \texttt{doors} (number of doors), \texttt{persons} (seating capacity), \texttt{lug\_boot} (luggage capacity), \texttt{safety} (safety rating), and \texttt{class} (overall acceptability rating). Purchase and maintenance cost each have four ordinal levels (\texttt{vhigh}, \texttt{high}, \texttt{med}, \texttt{low}). The door categories are \texttt{2}, \texttt{3}, \texttt{4}, and \texttt{5more}, and seating capacity takes the values \texttt{2}, \texttt{4}, and \texttt{more}. Luggage capacity is \texttt{small}, \texttt{med}, or \texttt{big}, safety is \texttt{low}, \texttt{med}, or \texttt{high}, and the overall rating is \texttt{unacc}, \texttt{acc}, \texttt{good}, or \texttt{vgood}. \href{https://doi.org/10.24432/C5JP48}{UCI Car Evaluation dataset}.
+
+The experiment preserves the original CSV row order and constructs a static $1{,}728\times22$ feature matrix with a leading intercept and 21 indicator columns from fully one-hot encoding the six attributes. The class field supplies the calibration target, following the setup of Agrawal et al. (2019, Section~7.3). The three acceptable ratings form the positive class (518 rows) and \texttt{unacc} forms the negative class (1,210 rows). A logistic fit minimizes the summed Bernoulli negative log-likelihood over both classes plus the unsquared Euclidean norm of the coefficient vector, with the intercept included in the penalty. The fitted coefficients define the simulation preference parameter, and product indices retrieve the rows for each assortment. Each original feature vector has seven unit entries, so the experiment divides the features by $\sqrt{7}$ and multiplies the fitted preference parameter by $\sqrt{7}$ to preserve all utility inner products. This gives unit-norm features and $\|\theta^*\|_2\approx48.39$. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/3a0f0d0a9878989f50b4f51948ef1747d3a287b3/data_synthesis/uci_car_evaluation/README.md}{Data preparation README} and \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/3a0f0d0a9878989f50b4f51948ef1747d3a287b3/data_synthesis/uci_car_evaluation/metadata.json}{metadata}. \href{https://doi.org/10.1287/opre.2018.1832}{Agrawal et al. (2019)}.
+
+At each period the simulator draws a fresh uniformly random assortment of $K=100$ distinct vehicles from the same $N=1{,}728$-vehicle catalog. Price sensitivity is set to $\beta^*=5$ and unit cost is zero. Algorithm~1 starts at $\theta_1=\mathbf{1}_{22}$ and $\beta_1=2$, with $\lambda_0=1$, $\mu=0.1$, $\|\theta\|_2\leq50$, and $\beta\in[1,10]$. The five specifications are MNL, MDM with standard Logistic, Gumbel, or Gaussian marginals, and MMM with $\sigma_j=1$ for every alternative. The environment simulates choices at the posted prices and uses the same model as the learner and the oracle within each specification. Each curve averages 20 independent million-period trajectories, sampled at the 21 checkpoints $T=10{,}000+49{,}500j$ for $j=0,\ldots,20$. The five specifications use paired assortment, exploration-sign, and choice-uniform random streams across matching replicates. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/63326b689b21a7935c3366facc6f1c15fe34a633/experiments/uci/README.md}{Experiment README} and \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/63326b689b21a7935c3366facc6f1c15fe34a633/experiments/uci/results/config.json}{run configuration}.
+
+\subsection{Cumulative regret}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{png-copy/uci_regret_two_panel.png}
+  \caption{Mean cumulative regret for the UCI catalog. The legend identifies MNL by blue circles, Logistic MDM by orange squares, Gumbel MDM by green triangles, Gaussian MDM by purple diamonds, and MMM by ochre plus markers. Both panels use a logarithmic horizon axis. Panel (a) uses a linear regret axis, and panel (b) repeats the same means on a logarithmic regret axis and adds the gray dashed reference $C\sqrt{T}$ with $C=1.53$ as displayed.}
+  \label{fig:uci-regret}
+\end{figure}
+
+Figure~\ref{fig:uci-regret} shows increasing mean cumulative regret for all five specifications. MMM starts with the lowest mean at $T=10^4$ (128.93), slightly below MNL (132.53). MNL is lowest at all subsequent checkpoints, and Logistic MDM is highest throughout. MMM rises from below both Gaussian and Gumbel MDM at the first checkpoint to above both by $T=208{,}000$. The means at $T=10^6$ are 219.52 for MNL, 227.67 for Gaussian MDM, 268.42 for Gumbel MDM, 291.70 for MMM, and 306.24 for Logistic MDM. Their respective endpoint standard errors are 7.29, 8.44, 8.99, 7.46, and 9.53. The log--log panel shows flatter growth than the square-root reference over the observed range. The reference passes through the mean of the five curves at $T=10^4$, and all five curves lie below it from the second checkpoint onward. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/63326b689b21a7935c3366facc6f1c15fe34a633/experiments/uci/results/regret_summary.csv}{Regret summaries} and \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/63326b689b21a7935c3366facc6f1c15fe34a633/experiments/uci/results/plot_config.json}{plot configuration}.
+
+The comparisons measure the same learning algorithm against a model-specific oracle in each simulated market. The UCI rows provide vehicle features and ratings, while demand and pricing outcomes come from the chosen simulation model. The experiment also records a finite-precision difference in exploration. The prescribed perturbations left every posted price unchanged in double precision for MNL and the three MDM specifications. Every MMM perturbation produced a representable price change. \href{https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/blob/63326b689b21a7935c3366facc6f1c15fe34a633/experiments/uci/CONSTANTS.md}{Numerical details}.
+
+\end{document}
