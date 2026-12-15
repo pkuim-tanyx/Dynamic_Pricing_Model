@@ -1,0 +1,27 @@
+{
+  "models": [
+    "mnl",
+    "gaussian",
+    "mmm"
+  ],
+  "mean_trajectories_sha256": "c53de0957f801265e17707dc9178b314b950cb541ad2b04c976a195dc88a6bb7",
+  "plotted_points_sha256": "a7da5c9fc195748a3fb8a0b9b71ee59ed6e8b5b4dd11873bb8bbc2192d68b879",
+  "beta_star": 5.0,
+  "panels": {
+    "mean_beta": {
+      "first_t": 1,
+      "last_t": 1000000
+    },
+    "mean_price_rmse": {
+      "first_t": 10000,
+      "last_t": 1000000
+    }
+  },
+  "axis_scales": {
+    "x": "log",
+    "y": "log"
+  },
+  "log_bins": 1800,
+  "point_selection": "Keep exact first, minimum, maximum and last period values per log-time bin in period order",
+  "matplotlib": "3.10.8"
+}

@@ -1,0 +1,21 @@
+Equation (17) gives mu <= 0.004950495; the required max gives mu = 0.1.
+mnl max solver differences (price, revenue, log minimum share, q, v): 0, 8.88e-16, 7.11e-15, 1.11e-16, 1.11e-16
+logistic max solver differences (price, revenue, log minimum share, q, v): 1.15e-14, 9.95e-14, 4.26e-14, 1.22e-15, 1.88e-14
+gumbel max solver differences (price, revenue, log minimum share, q, v): 3.55e-15, 1.69e-14, 8.88e-16, 1.39e-16, 1.83e-14
+gaussian max solver differences (price, revenue, log minimum share, q, v): 4.66e-15, 1.21e-13, 9.09e-13, 7.77e-16, 8.87e-14
+mmm max solver differences (price, revenue, log minimum share, q, v): 1.78e-14, 1.78e-14, 8.88e-16, 4.16e-17, 1.11e-16
+Dense Fenchel–Young Hessian and six projection cases agree (max eta error 3.33e-15).
+mnl production 28-period trajectory: regret error 8.35e-14, max checkpoint difference 8.53e-14, max beta and price RMSE differences 5.86e-14, 2.53e-14.
+logistic production 28-period trajectory: regret error 3.04e-13, max checkpoint difference 3.13e-13, max beta and price RMSE differences 1.57e-13, 8.05e-14.
+gumbel production 28-period trajectory: regret error 1.03e-13, max checkpoint difference 1.47e-13, max beta and price RMSE differences 4.43e-13, 1.07e-13.
+gaussian production 28-period trajectory: regret error 5.68e-13, max checkpoint difference 9.95e-13, max beta and price RMSE differences 5.1e-13, 3.61e-13.
+mmm production 28-period trajectory: regret error 2.61e-13, max checkpoint difference 2.61e-13, max beta and price RMSE differences 6.84e-14, 2.84e-14.
+Verified 2100 trajectory checkpoints and independently recomputed all 105 summary rows.
+Verified 36 PNG/EPS exports and all 6 square-root reference coefficients.
+mnl mean_beta: verified 4116 exact plotted values, t=1–1000000, first=2, last=5.01248329.
+mnl mean_price_rmse: verified 7128 exact plotted values, t=10000–1000000, first=0.0215263497, last=0.00292318805.
+gaussian mean_beta: verified 4083 exact plotted values, t=1–1000000, first=2, last=5.00609787.
+gaussian mean_price_rmse: verified 7136 exact plotted values, t=10000–1000000, first=0.0148978321, last=0.00432669804.
+mmm mean_beta: verified 4103 exact plotted values, t=1–1000000, first=2, last=5.0004301.
+mmm mean_price_rmse: verified 7106 exact plotted values, t=10000–1000000, first=0.395696136, last=0.0770197942.
+Independently recomputed all six million period-level means, validated four figure exports, and verified the three-model reference C.

@@ -1,0 +1,11 @@
+{
+  "models": [
+    "mnl",
+    "gaussian",
+    "mmm"
+  ],
+  "summary_sha256": "96d251ca2b92ff494de8c0c7fef0c9f446a6a4a40ba424702a48cc9050c40dd9",
+  "reference_definition": "Mean across the three plotted models at T=10000 divided by sqrt(10000)",
+  "reference_coefficient": 1.4221505928813778,
+  "matplotlib": "3.10.8"
+}

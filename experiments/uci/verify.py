@@ -296,13 +296,15 @@ def check_trajectories(binary, harness, catalog_path, features, truth, beta_star
         eta = np.r_[np.full(D, THETA_INITIAL), BETA_INITIAL]
         hessian = LAMBDA_0 * np.eye(M)
         regret = posted_sum = oracle_sum = 0.0
+        reference_trace = np.empty((steps, 2))
         for t, (assortment, sign, uniform) in enumerate(zip(assortments, signs, uniforms, strict=True), 1):
             x = features[assortment]
             values = truth[assortment]
             prices, _, learner_log_share = greedy(x @ eta[:-1], eta[-1], model)
-            _, oracle, oracle_log_share = greedy(values, beta_star, model)
+            oracle_prices, oracle, oracle_log_share = greedy(values, beta_star, model)
             assert min(learner_log_share, oracle_log_share) >= constants.epsilon_log
             posted = prices + constants.alpha_g * min(1.0, (M / t)**0.25) * sign
+            reference_trace[t - 1] = eta[-1], np.linalg.norm(posted - oracle_prices) / math.sqrt(K)
             q_true, _ = choice(np.r_[0.0, values - beta_star * posted], model)
             revenue = posted @ q_true[1:]
             assert oracle - revenue >= -1e-10
@@ -314,9 +316,14 @@ def check_trajectories(binary, harness, catalog_path, features, truth, beta_star
             q, v = choice(design @ eta, model)
             hessian, point = dense_update(hessian, eta, design, q, v, chosen)
             eta = project(hessian, point, RADIUS, BETA_LOWER, BETA_UPPER)
-        command = (binary, "trajectory", model, seed, constants.alpha_g, constants.epsilon_log,
-                   RADIUS, BETA_LOWER, BETA_UPPER, steps, catalog_path)
-        native = subprocess.check_output([str(arg) for arg in command], text=True)
+        command = [str(arg) for arg in (binary, "trajectory", model, seed, constants.alpha_g, constants.epsilon_log,
+                   RADIUS, BETA_LOWER, BETA_UPPER, steps, catalog_path)]
+        diagnostics = catalog_path.with_name(f"{model}-diagnostics.bin")
+        native = subprocess.check_output([*command, str(diagnostics)], text=True)
+        assert native == subprocess.check_output(command, text=True)
+        trace = np.fromfile(diagnostics, dtype="<f8").reshape(steps, 2)
+        np.testing.assert_allclose(trace, reference_trace, atol=8e-9, rtol=2e-10, err_msg=model)
+        trace_error = np.max(np.abs(trace - reference_trace), axis=0)
         rows = list(csv.DictReader(native.splitlines()))
         assert len(rows) == 1 and int(rows[0]["T"]) == steps
         columns = ("regret", "pseudo_revenue", "oracle_revenue", "beta", "theta_norm")
@@ -328,7 +335,8 @@ def check_trajectories(binary, harness, catalog_path, features, truth, beta_star
         assert total == K * steps
         assert changed == (total if shocks_change_price(model, constants.alpha_g, constants.epsilon_g, steps) else 0)
         print(f"{model} production {steps}-period trajectory: regret error {abs(result[0] - regret):.3g}, "
-              f"max checkpoint difference {np.max(np.abs(result - reference)):.3g}.", flush=True)
+              f"max checkpoint difference {np.max(np.abs(result - reference)):.3g}, "
+              f"max beta and price RMSE differences {trace_error[0]:.3g}, {trace_error[1]:.3g}.", flush=True)
 
 
 def check_results(directory):

@@ -48,3 +48,21 @@ OPENBLAS_NUM_THREADS=1 python -B -m experiments.uci.verify \
 - 面板 1 [PNG](results/uci_regret_panel1.png) · [EPS](results/uci_regret_panel1.eps)
 - 面板 2 [PNG](results/uci_regret_panel2.png) · [EPS](results/uci_regret_panel2.eps)
 - [分模型图](results/figures) · [参考线系数](results/plot_config.json)
+
+## MNL、MDM + Gaussian 与 MMM 补充对比
+
+- 遗憾图沿用原图的坐标、颜色、线型和标记，复用原实验 21 个截点的均值。参考线按图中三条曲线在首个截点的算术平均确定，`C = 1.42`。[PNG](results/uci_regret_mnl_gaussian_mmm_two_panel.png) · [EPS](results/uci_regret_mnl_gaussian_mmm_two_panel.eps)
+- 诊断图的左面板画出 $t=1,\ldots,10^6$ 用于当轮定价的 $\beta_t$，参考线为 $\beta^*=5$。右面板画出 $t=10^4,\ldots,10^6$ 的逐轮价格误差。两个面板均使用双对数坐标。[PNG](results/uci_beta_price_mnl_gaussian_mmm_two_panel.png) · [EPS](results/uci_beta_price_mnl_gaussian_mmm_two_panel.eps)
+
+价格误差为当轮同一车型集合 $S_t$ 上的 $\|p_t-p_t^*\|_2/\sqrt{|S_t|}$。$p_t$ 是含扰动的实际张贴价，$p_t^*$ 是用真参数求出的最优价。每条曲线先对原来的 20 次重复逐轮取算术平均。为了控制图件体积，绘图时在对数时间轴的每个区间保留实际数值的首点、尾点及极值，覆盖指定的首末两轮。[绘图点](results/diagnostics/plot_points.csv) · [诊断配置与日志](results/diagnostics)
+
+本次从已保存的原始配置和种子重放 60 条百万期轨迹。全部 1,260 个截点与原记录逐项一致。每个中间截点的更新后估计值也与下一轮的定价参数相同。逐轮二进制记录和完整均值保存在本地 `.runtime` 缓存，分支中保存可直接读出的绘图点。[验算日志](results/diagnostics/verify.log)
+
+```bash
+followup_dir=$(mktemp -d /tmp/uci-followup.XXXXXX)
+cp experiments/uci/results/regret_summary.csv "$followup_dir/"
+OPENBLAS_NUM_THREADS=1 python -B -m experiments.uci.run_diagnostics \
+  --output-dir "$followup_dir/diagnostics" --workers 2
+python -B -m experiments.uci.plot_followup regret --results-dir "$followup_dir"
+python -B -m experiments.uci.plot_followup diagnostics --results-dir "$followup_dir"
+```

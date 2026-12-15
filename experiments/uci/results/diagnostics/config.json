@@ -1,0 +1,107 @@
+{
+  "baseline_config_sha256": "d90754dd537d1a60d3ecac7a733b9f244deaa0372a3614a5bc4ac62469614463",
+  "baseline_regret_runs_sha256": "196bf71d61d08c91d9792a97a792ef403a7ec4b9a2cfaea6b60e36a4dd18180e",
+  "archive_sha256": "1d1ebadd91a9a198415556d54cb3e41fc32176aea4424d86297751e3387f5d33",
+  "replay_builds": {
+    "mnl": {
+      "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+      "flags": [
+        "-O3",
+        "-march=native",
+        "-std=c++17",
+        "-fno-math-errno"
+      ],
+      "machine": "x86_64",
+      "sources": {
+        "pum.hpp": "fe4927deb3f5f7f1510c3be7e786f14d71c575761c70fa88f6dcb4f8d0fce7a8",
+        "engine.cpp": "cb8837da201900994e6eeb33882fff1b8ab894660b1b32d54a6ed989e9928114"
+      },
+      "binary_sha256": "e30db707ab1b01449063cf5e4ac5af9dfe53b08f2d3ade632a85a02bc4f7bda4"
+    },
+    "gaussian": {
+      "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+      "flags": [
+        "-O3",
+        "-march=native",
+        "-std=c++17",
+        "-fno-math-errno"
+      ],
+      "machine": "x86_64",
+      "sources": {
+        "pum.hpp": "fe4927deb3f5f7f1510c3be7e786f14d71c575761c70fa88f6dcb4f8d0fce7a8",
+        "engine.cpp": "cb8837da201900994e6eeb33882fff1b8ab894660b1b32d54a6ed989e9928114"
+      },
+      "binary_sha256": "e30db707ab1b01449063cf5e4ac5af9dfe53b08f2d3ade632a85a02bc4f7bda4"
+    },
+    "mmm": {
+      "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+      "flags": [
+        "-O3",
+        "-march=native",
+        "-std=c++17",
+        "-fno-math-errno"
+      ],
+      "machine": "x86_64",
+      "sources": {
+        "pum.hpp": "fe4927deb3f5f7f1510c3be7e786f14d71c575761c70fa88f6dcb4f8d0fce7a8",
+        "engine.cpp": "cb8837da201900994e6eeb33882fff1b8ab894660b1b32d54a6ed989e9928114"
+      },
+      "binary_sha256": "e30db707ab1b01449063cf5e4ac5af9dfe53b08f2d3ade632a85a02bc4f7bda4"
+    }
+  },
+  "trace_format": {
+    "dtype": "<f8",
+    "columns": [
+      "beta",
+      "price_rmse"
+    ]
+  },
+  "models": [
+    "mnl",
+    "gaussian",
+    "mmm"
+  ],
+  "replicate_seeds": {
+    "1": 16138794679757909311,
+    "2": 14999002644075234235,
+    "3": 1486156762386010271,
+    "4": 15239625193788309403,
+    "5": 4798385555341461736,
+    "6": 3806128990643264111,
+    "7": 7284541931634618812,
+    "8": 4053002429390188158,
+    "9": 11434486315807577924,
+    "10": 3179292035902857609,
+    "11": 5876627808865938517,
+    "12": 10016539915186323957,
+    "13": 3433899994547975063,
+    "14": 5645211924034213360,
+    "15": 12873292804801476645,
+    "16": 5962950330005879229,
+    "17": 723727730406206519,
+    "18": 520065749876189091,
+    "19": 13436743556940626362,
+    "20": 7954836556631242393
+  },
+  "periods": 1000000,
+  "beta_star": 5.0,
+  "beta": "The estimate applied to set prices in period t, before that period's update",
+  "price_rmse": "Root mean square of posted minus oracle prices over the period's assortment",
+  "aggregate": "Arithmetic mean across original replicates, separately for every model and period",
+  "mean_trajectories_sha256": "c53de0957f801265e17707dc9178b314b950cb541ad2b04c976a195dc88a6bb7",
+  "verification": {
+    "checkpoint_rows": 1260,
+    "identical_checkpoint_rows": 1260,
+    "maximum_checkpoint_error": {
+      "regret": 0.0,
+      "pseudo_revenue": 0.0,
+      "oracle_revenue": 0.0,
+      "beta": 0.0,
+      "theta_norm": 0.0
+    },
+    "relative_tolerance": 1e-10,
+    "absolute_tolerance": 2e-10,
+    "initial_beta_checks": 60,
+    "next_period_beta_checks": 1200
+  }
+}

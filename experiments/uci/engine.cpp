@@ -342,7 +342,8 @@ struct Settings {
 };
 
 template<Model model>
-void trajectory(const Catalog& catalog, const Settings& settings, std::uint64_t seed, std::ostream& out) {
+void trajectory(const Catalog& catalog, const Settings& settings, std::uint64_t seed, std::ostream& out,
+                std::ostream* diagnostics = nullptr) {
     MarketRandom random(seed);
     Update update;
     std::array<Active, products> features;
@@ -408,6 +409,17 @@ void trajectory(const Catalog& catalog, const Settings& settings, std::uint64_t 
             true_utilities[i + 1] = true_values[i] - catalog.beta * posted;
         }
 
+        if (diagnostics != nullptr) {
+            double squared_price_error = 0.0;
+            for (int i = 0; i < products; ++i) {
+                const double difference = prices[i] - oracle_prices[i];
+                squared_price_error += difference * difference;
+            }
+            // At this point prices contain the shocks and beta is the estimate used to set them.
+            const std::array<double, 2> record{beta, std::sqrt(squared_price_error / products)};
+            diagnostics->write(reinterpret_cast<const char*>(record.data()), sizeof(double) * record.size());
+        }
+
         if (model == Model::mmm || prices_changed) {
             choice<model>(utilities.data(), learned.dual, probabilities.data(), weights.data());
         }
@@ -448,8 +460,8 @@ void trajectory(const Catalog& catalog, const Settings& settings, std::uint64_t 
 int main(int argc, char** argv) {
     using namespace uci;
     try {
-        if (argc != 11 || std::string(argv[1]) != "trajectory") {
-            throw std::runtime_error("Usage: engine trajectory MODEL SEED ALPHA EPS_LOG RADIUS BETA_LOWER BETA_UPPER ROUNDS CATALOG");
+        if ((argc != 11 && argc != 12) || std::string(argv[1]) != "trajectory") {
+            throw std::runtime_error("Usage: engine trajectory MODEL SEED ALPHA EPS_LOG RADIUS BETA_LOWER BETA_UPPER ROUNDS CATALOG [DIAGNOSTICS]");
         }
         const std::string model = argv[2];
         const std::uint64_t seed = std::stoull(argv[3]);
@@ -462,18 +474,27 @@ int main(int argc, char** argv) {
               settings.rounds > 0 && settings.rounds <= 1000000)) {
             throw std::runtime_error("Invalid trajectory settings");
         }
+        std::ofstream diagnostics;
+        if (argc == 12) {
+            diagnostics.exceptions(std::ios::badbit | std::ios::failbit);
+            diagnostics.open(argv[11], std::ios::binary);
+        }
+        auto* trace = diagnostics.is_open() ? &diagnostics : nullptr;
         if (model == "mnl") {
-            trajectory<Model::mnl>(catalog, settings, seed, std::cout);
+            trajectory<Model::mnl>(catalog, settings, seed, std::cout, trace);
         } else if (model == "logistic") {
-            trajectory<Model::logistic>(catalog, settings, seed, std::cout);
+            trajectory<Model::logistic>(catalog, settings, seed, std::cout, trace);
         } else if (model == "gumbel") {
-            trajectory<Model::gumbel>(catalog, settings, seed, std::cout);
+            trajectory<Model::gumbel>(catalog, settings, seed, std::cout, trace);
         } else if (model == "gaussian") {
-            trajectory<Model::gaussian>(catalog, settings, seed, std::cout);
+            trajectory<Model::gaussian>(catalog, settings, seed, std::cout, trace);
         } else if (model == "mmm") {
-            trajectory<Model::mmm>(catalog, settings, seed, std::cout);
+            trajectory<Model::mmm>(catalog, settings, seed, std::cout, trace);
         } else {
             throw std::runtime_error("Unknown demand model: " + model);
+        }
+        if (trace != nullptr) {
+            diagnostics.close();
         }
     } catch (const std::exception& error) {
         std::cerr << "UCI trajectory failed: " << error.what() << '\n';
