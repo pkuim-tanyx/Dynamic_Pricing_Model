@@ -2,6 +2,8 @@
 
 实验以分支 `codex/expedia-cleaned-train-test-v2` 的提交 `596e351f8ee72836b8e34fccd9ae15a16c76d1bb` 为输入，按用户提供的《Expedia 站点 5 单晚住宿的多商品动态定价半合成实验方案》校准需求模型并模拟在线定价。[源数据与论文](https://github.com/pkuim-tanyx/Dynamic_Pricing_Model/tree/596e351f8ee72836b8e34fccd9ae15a16c76d1bb)
 
+正式结果覆盖 20 条各 100,000 期的独立轨迹。[实验报告](results/README.md) · [遗憾汇总](results/regret_summary.csv) · [两幅遗憾图及完整归档](results)
+
 ## 运行
 
 在包含该版本 CSV 的仓库根目录执行以下命令。`RESULTS` 可指向仓库外的目录。正式运行逐轨迹保存状态，可在相同源码和依赖环境中用同一命令续跑。更改源码、依赖、源数据或预处理设定时使用新的结果目录。

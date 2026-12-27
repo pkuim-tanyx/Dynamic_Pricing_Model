@@ -1,0 +1,6 @@
+continuous seed=9500 t=100 regret=0.54930646 block_s=0.01
+continuous seed=9500 t=257 regret=0.68684952 block_s=0.01
+resumed seed=9500 t=100 regret=0.54930646 block_s=0.00
+resumed seed=9500 t=173 regret=0.62159601 block_s=0.01
+resumed seed=9500 t=257 regret=0.68684952 block_s=0.00
+/workspace/expedia-pricing-results/verification.json

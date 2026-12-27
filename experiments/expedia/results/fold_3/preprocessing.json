@@ -1,0 +1,123 @@
+{
+  "n_fit": 5485,
+  "n_validation": 1371,
+  "preprocessing": {
+    "feature_names": [
+      "hotel_intercept",
+      "prop_starrating",
+      "prop_review_score",
+      "prop_brand_bool",
+      "prop_location_score1",
+      "prop_location_score2",
+      "prop_log_historical_price",
+      "promotion_flag",
+      "srch_booking_window",
+      "srch_adults_count",
+      "srch_children_count",
+      "srch_saturday_night_bool"
+    ],
+    "d": 12,
+    "parameter_count": 13,
+    "imputation": {
+      "prop_starrating": 3.0,
+      "prop_review_score": 4.0,
+      "prop_brand_bool": 1.0,
+      "prop_location_score1": 2.56,
+      "prop_location_score2": 0.0491,
+      "prop_log_historical_price": 4.87,
+      "promotion_flag": 0.0,
+      "srch_booking_window": 9.0,
+      "srch_adults_count": 2.0,
+      "srch_children_count": 0.0,
+      "srch_saturday_night_bool": 1.0
+    },
+    "minima": {
+      "prop_starrating": 0.0,
+      "prop_review_score": 0.0,
+      "prop_brand_bool": 0.0,
+      "prop_location_score1": 0.0,
+      "prop_location_score2": 0.0001,
+      "prop_log_historical_price": 0.0,
+      "promotion_flag": 0.0,
+      "srch_booking_window": 0.0,
+      "srch_adults_count": 1.0,
+      "srch_children_count": 0.0,
+      "srch_saturday_night_bool": 0.0
+    },
+    "maxima": {
+      "prop_starrating": 5.0,
+      "prop_review_score": 5.0,
+      "prop_brand_bool": 1.0,
+      "prop_location_score1": 6.24,
+      "prop_location_score2": 0.6817,
+      "prop_log_historical_price": 6.21,
+      "promotion_flag": 1.0,
+      "srch_booking_window": 260.0,
+      "srch_adults_count": 6.0,
+      "srch_children_count": 4.0,
+      "srch_saturday_night_bool": 1.0
+    },
+    "dropped": {},
+    "pmax": 795.0,
+    "design_rank": 13,
+    "minimum_singular_value": 10.418633238515906,
+    "singular_values": [
+      212.69029694864622,
+      49.0524416660059,
+      44.14060145378841,
+      36.401495239031064,
+      30.12125504979496,
+      23.603306034673317,
+      22.92491714943295,
+      19.332671426460657,
+      16.720659081113038,
+      14.143494255247905,
+      13.6661542292044,
+      13.136851855313022,
+      10.418633238515906
+    ],
+    "missing_rates": {
+      "prop_starrating": 0.0,
+      "prop_review_score": 0.0,
+      "prop_brand_bool": 0.0,
+      "prop_location_score1": 0.0,
+      "prop_location_score2": 0.0,
+      "prop_log_historical_price": 0.0,
+      "promotion_flag": 0.0,
+      "srch_booking_window": 0.0,
+      "srch_adults_count": 0.0,
+      "srch_children_count": 0.0,
+      "srch_saturday_night_bool": 0.0
+    }
+  },
+  "validation_transform": {
+    "clipped_counts": {
+      "prop_starrating": 0,
+      "prop_review_score": 0,
+      "prop_brand_bool": 0,
+      "prop_location_score1": 0,
+      "prop_location_score2": 1,
+      "prop_log_historical_price": 0,
+      "promotion_flag": 0,
+      "srch_booking_window": 0,
+      "srch_adults_count": 0,
+      "srch_children_count": 0,
+      "srch_saturday_night_bool": 0,
+      "price_above_training_maximum": 0
+    },
+    "clipped_rates": {
+      "prop_starrating": 0.0,
+      "prop_review_score": 0.0,
+      "prop_brand_bool": 0.0,
+      "prop_location_score1": 0.0,
+      "prop_location_score2": 3.1146826138416496e-05,
+      "prop_log_historical_price": 0.0,
+      "promotion_flag": 0.0,
+      "srch_booking_window": 0.0,
+      "srch_adults_count": 0.0,
+      "srch_children_count": 0.0,
+      "srch_saturday_night_bool": 0.0,
+      "price_above_training_maximum": 0.0
+    }
+  }
+}

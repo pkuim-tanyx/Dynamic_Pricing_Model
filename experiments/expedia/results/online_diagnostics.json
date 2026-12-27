@@ -1,0 +1,23 @@
+{
+  "periods": 2000000,
+  "trajectories": 20,
+  "max_probability_error": 2.999822612537173e-13,
+  "max_pricing_residual": 1.538769112130467e-13,
+  "max_projection_residual": 7.672518419114765e-12,
+  "min_period_regret": 2.2811019207563682e-07,
+  "posted_price_range": [
+    0.0801489345045905,
+    1.0
+  ],
+  "oracle_price_range": [
+    0.24780254157794,
+    0.568848280593235
+  ],
+  "least_cholesky_diagonal": 1.0,
+  "min_checkpoint_hessian_eigenvalue": 1.014316153215296,
+  "uncertified_center_periods": 0,
+  "uncertified_oracle_periods": 0,
+  "projection_fraction": 0.009994,
+  "mean_final_beta": 2.8081550221372087,
+  "mean_simulated_booking_rate": 0.15903650000000003
+}

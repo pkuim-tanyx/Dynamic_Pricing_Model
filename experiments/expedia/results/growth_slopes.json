@@ -1,0 +1,20 @@
+[
+  {
+    "from": 1000,
+    "to": 10000,
+    "regret_log_log_slope": 0.97750983984549,
+    "reference_log_log_slope": 0.6248806170337907,
+    "normalized_from": 0.016229358884589727,
+    "normalized_to": 0.0365536363385139,
+    "normalized_fraction_change": 1.252315485685802
+  },
+  {
+    "from": 10000,
+    "to": 100000,
+    "regret_log_log_slope": 0.9465393898847726,
+    "reference_log_log_slope": 0.5969056751983192,
+    "normalized_from": 0.0365536363385139,
+    "normalized_to": 0.08176440891752841,
+    "normalized_fraction_change": 1.23683379022347
+  }
+]

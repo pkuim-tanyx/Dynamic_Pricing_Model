@@ -1,0 +1,36 @@
+{
+  "data_commit": "596e351f8ee72836b8e34fccd9ae15a16c76d1bb",
+  "experiment_worktree": "/workspace/expedia-pricing-experiment",
+  "inputs": {
+    "expedia_pricing_design_zh(1).md": {
+      "bytes": 41292,
+      "sha256": "d80969132a8745abfb17dd80b37b477f9d5e9b4729018d235bbfb9e4e018f6b9"
+    },
+    "main_v2.5.tex": {
+      "bytes": 124652,
+      "sha256": "1c67a6babd47fca2fd7c12cd135ed77f70d52cbc4817d7dbd67d7953ed8aedba"
+    },
+    "train.csv": {
+      "bytes": 51422085,
+      "sha256": "1a4ebcb40a68802e451cd3bcc71e1974bf3c77d0a08f239e68375ee898ad176f"
+    },
+    "test.csv": {
+      "bytes": 33265896,
+      "sha256": "de15f9c99332120f5253b523644aa28fbd56ac9323b04e617f3a6723c39a2531"
+    }
+  },
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "blas_threads": 1,
+  "calibration_workers": 2,
+  "simulation_workers": 2,
+  "reproduction": "experiments/expedia/README.md",
+  "experiment_commit": "f4e609baa2595a3b5fb0483e87602ba3abc2585a",
+  "commands": [
+    "NUMBA_CACHE_DIR=/workspace/scratch/expedia-calibration-numba OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /workspace/expedia-venv/bin/python -m experiments.expedia.calibrate --source expedia-personalized-sort/chronological --output /workspace/expedia-pricing-results --jobs 2",
+    "NUMBA_CACHE_DIR=/workspace/scratch/expedia-verify-numba OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /workspace/expedia-venv/bin/python -m experiments.expedia.verify --output /workspace/expedia-pricing-results --market-dir /workspace/expedia-pricing-results",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /workspace/expedia-venv/bin/python -m experiments.expedia.simulate --results-dir /workspace/expedia-pricing-results --stage pilot --workers 2",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /workspace/expedia-venv/bin/python -m experiments.expedia.simulate --results-dir /workspace/expedia-pricing-results --stage formal --workers 2",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /workspace/expedia-venv/bin/python -m experiments.expedia.summarize --results-dir /workspace/expedia-pricing-results"
+  ]
+}

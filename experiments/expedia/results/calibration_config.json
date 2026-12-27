@@ -1,0 +1,19 @@
+{
+  "fold_seed": 20261228,
+  "lambdas": [
+    1e-06,
+    1e-05,
+    0.0001,
+    0.001
+  ],
+  "start_seeds": [
+    20261226,
+    20261227
+  ],
+  "inner_gradient_tolerance": 1e-09,
+  "outer_projected_gradient_tolerance": 2e-08,
+  "outer_max_steps": 200,
+  "n_train": 6856,
+  "n_test_unlabeled": 4630,
+  "parallel_fold_jobs": 2
+}
